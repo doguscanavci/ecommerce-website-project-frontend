@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation, Pagination } from 'swiper/modules';
@@ -77,6 +77,11 @@ const HomePage = () => {
           
           {/* Slide 2 */}
           <SwiperSlide className="relative w-full h-full bg-[#23856D] flex items-center justify-center">
+            <img 
+              src="https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?q=80&w=2072" 
+              className="absolute inset-0 w-full h-full object-cover"
+              alt="hero"
+            />
             <div className="text-center text-white px-10">
               <h2 className="text-5xl font-bold uppercase mb-4">Quality Designs</h2>
               <p className="text-xl">Discover our latest autumn trends.</p>
@@ -114,7 +119,7 @@ const HomePage = () => {
                 </div>
               </div>
               <div className="relative h-1/2 group overflow-hidden">
-                <img src="https://images.unsplash.com/photo-1519704943920-1844582b75bd?q=80&w=1000" alt="kids" className="w-full h-full object-cover" />
+                <img src="https://images.unsplash.com/photo-1503944583220-79d8926ad5e2?q=80&w=1000" alt="kids" className="w-full h-full object-cover" />
                 <div className="absolute inset-0 flex items-end justify-center pb-8">
                   <button className="bg-white px-10 py-3 font-bold text-[#252B42] uppercase shadow-md hover:bg-gray-100 transition-all">Kids</button>
                 </div>
@@ -237,7 +242,7 @@ const HomePage = () => {
               {/* Post Image & Badge */}
               <div className="relative w-full h-[300px]">
                 <img 
-                  src="https://images.unsplash.com/photo-1541963463532-d68292c34b19?q=80&w=1000" 
+                  src="https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?q=80&w=2072" 
                   alt="post" 
                   className="w-full h-full object-cover"
                 />
