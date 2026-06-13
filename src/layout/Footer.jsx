@@ -1,4 +1,5 @@
 import { FaFacebook, FaInstagram, FaTwitter } from 'react-icons/fa';
+import { Link } from 'react-router-dom';
 
 const Footer = () => {
   return (
@@ -26,10 +27,10 @@ const Footer = () => {
           <div className="flex flex-col gap-5">
             <h5 className="text-[#252B42] font-bold text-base">Company Info</h5>
             <div className="font-semibold flex flex-col gap-3 text-[#737373] text-sm">
-              <a href="#">About Us</a>
-              <a href="#">Carrier</a>
-              <a href="#">We are hiring</a>
-              <a href="#">Blog</a>
+              <Link to="/about">About Us</Link>
+              <a href="/carrier">Carrier</a>
+              <a href="/hiring">We are hiring</a>
+              <Link to="/blog">Blog</Link>
             </div>
           </div>
 
@@ -37,10 +38,10 @@ const Footer = () => {
           <div className="flex flex-col gap-5">
             <h5 className="text-[#252B42] font-bold text-base">Legal</h5>
             <div className="font-semibold flex flex-col gap-3 text-[#737373] text-sm">
-              <a href="#">About Us</a>
-              <a href="#">Carrier</a>
-              <a href="#">We are hiring</a>
-              <a href="#">Blog</a>
+              <Link to="/about">About Us</Link>
+              <a href="/carrier">Carrier</a>
+              <a href="/hiring">We are hiring</a>
+              <Link to="/blog">Blog</Link>
             </div>
           </div>
 

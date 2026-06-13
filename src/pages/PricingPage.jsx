@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FaHooli, FaLyft, FaStripe, FaAws, FaRedditAlien, FaLeaf, FaTwitter, FaFacebook, FaInstagram, FaLinkedin } from 'react-icons/fa';
-import { Search, ShoppingCart, Menu, ChevronRight, Check } from 'lucide-react';
+import { ChevronRight, Check } from 'lucide-react';
 
 const pricingPlans = {
   monthly: [
@@ -116,58 +116,12 @@ const faqs = [
 ];
 
 const PricingPage = () => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [billingPeriod, setBillingPeriod] = useState('monthly');
 
   const currentPlans = pricingPlans[billingPeriod];
 
   return (
     <div className="w-full flex flex-col font-['Montserrat']">
-
-      {/* ======================== PRICING PAGE HEADER ======================== */}
-      <header className="w-full bg-[#FAFAFA] md:bg-white">
-        <nav className="container mx-auto px-6 md:px-32 py-6 flex flex-col md:flex-row items-center md:justify-between">
-          {/* Logo + Mobile Icons */}
-          <div className="flex items-center justify-between w-full md:w-auto">
-            <Link to="/">
-              <h3 className="text-2xl font-bold text-[#252B42]">Bandage</h3>
-            </Link>
-            <div className="flex md:hidden items-center gap-4 text-[#252B42]">
-              <Search size={20} className="cursor-pointer" />
-              <ShoppingCart size={20} className="cursor-pointer" />
-              <button onClick={() => setIsMenuOpen(!isMenuOpen)}>
-                <Menu size={24} />
-              </button>
-            </div>
-          </div>
-
-          {/* Mobile Dropdown */}
-          {isMenuOpen && (
-            <div className="flex md:hidden flex-col items-center gap-8 mt-8 w-full pb-8">
-              <Link to="/" onClick={() => setIsMenuOpen(false)} className="text-[#737373] text-2xl font-medium">Home</Link>
-              <Link to="/shop" onClick={() => setIsMenuOpen(false)} className="text-[#737373] text-2xl font-medium">Product</Link>
-              <Link to="/pricing" onClick={() => setIsMenuOpen(false)} className="text-[#737373] text-2xl font-medium">Pricing</Link>
-              <Link to="/contact" onClick={() => setIsMenuOpen(false)} className="text-[#737373] text-2xl font-medium">Contact</Link>
-            </div>
-          )}
-
-          {/* Desktop Menu */}
-          <ul className="hidden md:flex items-center gap-6 font-bold text-[#737373] text-sm">
-            <li><Link to="/" className="hover:text-[#23A6F0]">Home</Link></li>
-            <li><Link to="/shop" className="hover:text-[#23A6F0]">Product</Link></li>
-            <li><Link to="/pricing" className="hover:text-[#23A6F0]">Pricing</Link></li>
-            <li><Link to="/contact" className="hover:text-[#23A6F0]">Contact</Link></li>
-          </ul>
-
-          {/* Desktop Right */}
-          <div className="hidden md:flex items-center gap-6 text-sm font-bold">
-            <span className="text-[#23A6F0] cursor-pointer">Login</span>
-            <button className="bg-[#23A6F0] text-white px-5 py-2.5 rounded-[5px] text-sm font-bold hover:bg-[#1a8cd1] transition-all flex items-center gap-2">
-              Become a member <span>→</span>
-            </button>
-          </div>
-        </nav>
-      </header>
 
       {/* ======================== HERO SECTION ======================== */}
       <div className="bg-white w-full">

@@ -109,9 +109,10 @@ const Header = () => {
             <Link to="/" onClick={() => setIsMenuOpen(false)} className="text-[#737373] text-2xl font-medium">Home</Link>
             <Link to="/shop" onClick={() => setIsMenuOpen(false)} className="text-[#737373] text-2xl font-medium">Shop</Link>
             <Link to="/about" onClick={() => setIsMenuOpen(false)} className="text-[#737373] text-2xl font-medium">About</Link>
-            <span className="text-[#737373] text-2xl font-medium cursor-pointer">Blog</span>
-            <Link to="/contact" onClick={() => setIsMenuOpen(false)} className="text-[#737373] text-2xl font-medium">Contact</Link>
+            <Link to="/blog" onClick={() => setIsMenuOpen(false)} className="text-[#737373] text-2xl font-medium">Blog</Link>
             <Link to="/team" onClick={() => setIsMenuOpen(false)} className="text-[#737373] text-2xl font-medium">Team</Link>
+            <Link to="/pricing" onClick={() => setIsMenuOpen(false)} className="text-[#737373] text-2xl font-medium">Pricing</Link>
+            <Link to="/contact" onClick={() => setIsMenuOpen(false)} className="text-[#737373] text-2xl font-medium">Contact</Link>
 
             {isLoggedIn ? (
               <div className="flex flex-col items-center gap-4">
@@ -180,9 +181,10 @@ const Header = () => {
           </li>
 
           <li><Link to="/about" className="hover:text-[#23A6F0]">About</Link></li>
-          <li className="hover:text-[#23A6F0] cursor-pointer">Blog</li>
-          <li><Link to="/contact" className="hover:text-[#23A6F0]">Contact</Link></li>
+          <li><Link to="/blog" className="hover:text-[#23A6F0]">Blog</Link></li>
           <li><Link to="/team" className="hover:text-[#23A6F0]">Team</Link></li>
+          <li><Link to="/pricing" className="hover:text-[#23A6F0]">Pricing</Link></li>
+          <li><Link to="/contact" className="hover:text-[#23A6F0]">Contact</Link></li>
         </ul>
 
         {/* Desktop Right Icons */}

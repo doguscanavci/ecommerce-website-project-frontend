@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { useHistory } from 'react-router-dom';
+import { useHistory, Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import api from '../api/axiosInstance';
 
@@ -299,6 +299,14 @@ const SignUpPage = () => {
                 'Sign Up'
               )}
             </button>
+
+            {/* Login Link */}
+            <p className="text-center text-sm text-[#737373]">
+              Already have an account?{' '}
+              <Link to="/login" className="text-[#23A6F0] font-bold hover:underline">
+                Login
+              </Link>
+            </p>
           </form>
         </div>
       </div>

@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useParams } from 'react-router-dom';
 import { fetchCategories, fetchProducts } from '../store/actions/productActions';
 import ProductCard from '../components/ProductCard';
 import { FaHooli, FaLyft, FaStripe, FaAws, FaRedditAlien, FaLeaf } from 'react-icons/fa';
 
-const LIMIT = 24;
+const LIMIT = 25;
 
 const slugify = (text) => {
   return text
@@ -21,6 +21,13 @@ const slugify = (text) => {
 
 const genderToSlug = (gender) => gender === 'k' ? 'kadin' : 'erkek';
 
+const FILTER_COLORS = [
+  { name: 'Blue', hex: '#23A6F0' },
+  { name: 'Green', hex: '#23856D' },
+  { name: 'Orange', hex: '#E77C40' },
+  { name: 'Dark Blue', hex: '#252B42' },
+];
+
 const ShopPage = () => {
   const dispatch = useDispatch();
   const { gender, categoryId } = useParams();
@@ -32,34 +39,74 @@ const ShopPage = () => {
   const [filter, setFilter] = useState('');
   const totalPages = Math.ceil(total / LIMIT);
 
-  // Fetch categories on initial mount // Kategorileri ilk açılışta çekme
+  // Filter panel state
+  const [showFilterPanel, setShowFilterPanel] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [selectedBrands, setSelectedBrands] = useState([]);
+  const [selectedColor, setSelectedColor] = useState(null);
+  const [priceMin, setPriceMin] = useState(0);
+  const [priceMax, setPriceMax] = useState(1000);
+  const [priceRange, setPriceRange] = useState(1000);
+  const filterPanelRef = useRef(null);
+
+  // Close filter panel on outside click
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (filterPanelRef.current && !filterPanelRef.current.contains(e.target)) {
+        setShowFilterPanel(false);
+      }
+    };
+    if (showFilterPanel) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showFilterPanel]);
+
+  // Fetch categories on initial mount
   useEffect(() => {
     if (categories.length === 0) {
       dispatch(fetchCategories());
     }
   }, [dispatch, categories.length]);
 
-  // Reset page to 1 when category changes // Kategori değiştiğinde sayfayı sıfırla
+  // Reset page to 1 when category changes
   useEffect(() => {
     setCurrentPage(1);
   }, [categoryId]);
 
-  // Main function to fetch products (used on page change and filter button) // Ürünleri fetch eden ana fonksiyon (Hem sayfa değişiminde hem de filtre butonunda çalışır)
+  // Main function to fetch products
   const loadProducts = (pageNumber = currentPage) => {
     const offset = (pageNumber - 1) * LIMIT;
     const queryParams = { limit: LIMIT, offset };
 
     if (categoryId) queryParams.category = categoryId;
+    if (selectedCategory) queryParams.category = selectedCategory;
     if (sort) queryParams.sort = sort;
     if (filter) queryParams.filter = filter;
 
     dispatch(fetchProducts(queryParams));
   };
 
-  // Auto-fetch when page number, category, or sort changes // Sayfa numarası veya sıralama değiştikçe otomatik yükleme 
+  // Auto-fetch when page number, category, or sort changes
   useEffect(() => {
     loadProducts(currentPage);
   }, [dispatch, currentPage, categoryId, sort]);
+
+  // Handle applying all filters
+  const handleApplyFilters = () => {
+    setCurrentPage(1);
+    setShowFilterPanel(false);
+    loadProducts(1);
+  };
+
+  // Toggle brand selection
+  const toggleBrand = (brandTitle) => {
+    setSelectedBrands(prev =>
+      prev.includes(brandTitle)
+        ? prev.filter(b => b !== brandTitle)
+        : [...prev, brandTitle]
+    );
+  };
 
   // Top 5 categories by rating
   const topCategories = [...categories]
@@ -69,6 +116,9 @@ const ShopPage = () => {
   // Current category for breadcrumb
   const currentCategory = categories.find(c => String(c.id) === String(categoryId));
 
+  // Unique category titles for filter list
+  const uniqueCategoryTitles = [...new Set(categories.map(c => c.title))];
+
   // Generate page numbers to display
   const getPageNumbers = () => {
     const pages = [];
@@ -77,21 +127,15 @@ const ShopPage = () => {
     } else {
       pages.push(1);
       if (currentPage > 3) pages.push('...');
-      
+
       let start = Math.max(2, currentPage - 1);
       let end = Math.min(totalPages - 1, currentPage + 1);
-      
-      if (currentPage <= 3) {
-        start = 2;
-        end = 4;
-      }
-      if (currentPage >= totalPages - 2) {
-        start = totalPages - 3;
-        end = totalPages - 1;
-      }
-      
+
+      if (currentPage <= 3) { start = 2; end = 4; }
+      if (currentPage >= totalPages - 2) { start = totalPages - 3; end = totalPages - 1; }
+
       for (let i = start; i <= end; i++) pages.push(i);
-      
+
       if (currentPage < totalPages - 2) pages.push('...');
       pages.push(totalPages);
     }
@@ -148,57 +192,210 @@ const ShopPage = () => {
         </div>
       </div>
 
-      {/* ======================== FILTER BAR (Search, Sort, View Toggle) ======================== */}
-      <div className="container mx-auto px-6 md:px-32 py-6 flex flex-col md:flex-row items-center justify-between gap-4">
-        <p className="text-[#737373] font-bold text-sm">Showing {productList.length} of {total} results</p>
+      {/* ======================== FILTER BAR ======================== */}
+      <div className="container mx-auto px-6 md:px-32 py-6" ref={filterPanelRef}>
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+          <p className="text-[#737373] font-bold text-sm">Showing {productList.length} of {total} results</p>
 
-        {/* View Toggle */}
-        <div className="flex items-center font-bold gap-2 text-[#737373] text-sm">
-          <span>Views:</span>
-          <button
-            onClick={() => setViewType('grid')}
-            className={`border p-2 ${viewType === 'grid' ? 'border-[#23A6F0] text-[#23A6F0]' : 'border-[#EBEBEB]'} hover:border-[#23A6F0]`}
-          >
-            ⊞
-          </button>
-          <button
-            onClick={() => setViewType('list')}
-            className={`border p-2 ${viewType === 'list' ? 'border-[#23A6F0] text-[#23A6F0]' : 'border-[#EBEBEB]'} hover:border-[#23A6F0]`}
-          >
-            ☰
-          </button>
+          {/* View Toggle */}
+          <div className="flex items-center font-bold gap-2 text-[#737373] text-sm">
+            <span>Views:</span>
+            <button
+              onClick={() => setViewType('grid')}
+              className={`border p-2 ${viewType === 'grid' ? 'border-[#23A6F0] text-[#23A6F0]' : 'border-[#EBEBEB]'} hover:border-[#23A6F0]`}
+            >
+              ⊞
+            </button>
+            <button
+              onClick={() => setViewType('list')}
+              className={`border p-2 ${viewType === 'list' ? 'border-[#23A6F0] text-[#23A6F0]' : 'border-[#EBEBEB]'} hover:border-[#23A6F0]`}
+            >
+              ☰
+            </button>
+          </div>
+
+          {/* Sort + Filter Button */}
+          <div className="flex items-center gap-4 relative">
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className="border border-[#EBEBEB] px-4 py-2 text-sm text-[#737373] outline-none bg-white"
+            >
+              <option value="">Popularity</option>
+              <option value="price:asc">Price: Low to High</option>
+              <option value="price:desc">Price: High to Low</option>
+              <option value="rating:asc">Rating: Low to High</option>
+              <option value="rating:desc">Rating: High to Low</option>
+            </select>
+            <button
+              onClick={() => setShowFilterPanel(prev => !prev)}
+              className={`px-6 py-2 text-sm font-bold transition-all ${
+                showFilterPanel
+                  ? 'bg-[#252B42] text-white'
+                  : 'bg-[#23A6F0] text-white hover:bg-[#1a8cd1]'
+              }`}
+            >
+              Filter
+            </button>
+          </div>
         </div>
 
-        {/* Filter + Sort + Button */}
-        <div className="flex items-center gap-4">
-          <input
-            type="text"
-            placeholder="Filter..."
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            className="border border-[#EBEBEB] px-4 py-2 text-sm text-[#737373] outline-none focus:border-[#23A6F0] w-[140px]"
-          />
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            className="border border-[#EBEBEB] px-4 py-2 text-sm text-[#737373] outline-none"
-          >
-            <option value="">Popularity</option>
-            <option value="price:asc">Price: Low to High</option>
-            <option value="price:desc">Price: High to Low</option>
-            <option value="rating:asc">Rating: Low to High</option>
-            <option value="rating:desc">Rating: High to Low</option>
-          </select>
-          <button
-            onClick={() => {
-              setCurrentPage(1);
-              loadProducts(1);
-            }}
-            className="bg-[#23A6F0] text-white px-6 py-2 text-sm font-bold hover:bg-[#1a8cd1] transition-all"
-          >
-            Filter
-          </button>
-        </div>
+        {/* ======================== FILTER PANEL (Expandable) ======================== */}
+        {showFilterPanel && (
+          <div className="mt-4 border border-[#EBEBEB] rounded-lg bg-white shadow-lg p-6 animate-[slideDown_0.2s_ease-out]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+
+              {/* ---- Filter By Category ---- */}
+              <div>
+                <h4 className="text-[#252B42] font-bold text-sm mb-4">Filter By Category</h4>
+                <div className="flex flex-col gap-3">
+                  {uniqueCategoryTitles.map((title) => (
+                    <label
+                      key={title}
+                      className="flex items-center gap-3 cursor-pointer group"
+                      onClick={() => setSelectedCategory(prev => prev === title ? null : title)}
+                    >
+                      <div
+                        className={`w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
+                          selectedCategory === title ? 'border-[#23A6F0]' : 'border-[#BDBDBD] group-hover:border-[#23A6F0]'
+                        }`}
+                      >
+                        {selectedCategory === title && (
+                          <div className="w-2.5 h-2.5 rounded-full bg-[#23A6F0]"></div>
+                        )}
+                      </div>
+                      <span
+                        className={`text-sm transition-colors ${
+                          selectedCategory === title ? 'text-[#252B42] font-bold' : 'text-[#737373] group-hover:text-[#252B42]'
+                        }`}
+                      >
+                        {title}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* ---- Filter By Brand ---- */}
+              <div>
+                <h4 className="text-[#252B42] font-bold text-sm mb-4">Filter By Brand</h4>
+                <div className="flex flex-col gap-3">
+                  {uniqueCategoryTitles.map((title) => (
+                    <label
+                      key={title}
+                      className="flex items-center gap-3 cursor-pointer group"
+                      onClick={() => toggleBrand(title)}
+                    >
+                      <div
+                        className={`w-[18px] h-[18px] rounded-[3px] border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
+                          selectedBrands.includes(title)
+                            ? 'border-[#23A6F0] bg-[#23A6F0]'
+                            : 'border-[#BDBDBD] group-hover:border-[#23A6F0]'
+                        }`}
+                      >
+                        {selectedBrands.includes(title) && (
+                          <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+                            <path d="M1 4L3.5 6.5L9 1" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                          </svg>
+                        )}
+                      </div>
+                      <span
+                        className={`text-sm transition-colors ${
+                          selectedBrands.includes(title) ? 'text-[#252B42] font-bold' : 'text-[#737373] group-hover:text-[#252B42]'
+                        }`}
+                      >
+                        {title}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* ---- Filter By Color ---- */}
+              <div>
+                <h4 className="text-[#252B42] font-bold text-sm mb-4">Filter By Color</h4>
+                <div className="flex flex-col gap-3">
+                  {FILTER_COLORS.map((color) => (
+                    <label
+                      key={color.name}
+                      className="flex items-center gap-3 cursor-pointer group"
+                      onClick={() => setSelectedColor(prev => prev === color.name ? null : color.name)}
+                    >
+                      <div
+                        className={`w-[18px] h-[18px] rounded-full flex-shrink-0 transition-all ${
+                          selectedColor === color.name ? 'ring-2 ring-offset-2 ring-[#23A6F0]' : ''
+                        }`}
+                        style={{ backgroundColor: color.hex }}
+                      ></div>
+                      <span
+                        className={`text-sm transition-colors ${
+                          selectedColor === color.name ? 'text-[#252B42] font-bold' : 'text-[#737373] group-hover:text-[#252B42]'
+                        }`}
+                      >
+                        {color.name}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* ---- Filter By Price ---- */}
+              <div>
+                <h4 className="text-[#252B42] font-bold text-sm mb-4">Filter By Price</h4>
+                <div className="flex flex-col gap-4">
+                  {/* Range Slider */}
+                  <input
+                    type="range"
+                    min={0}
+                    max={2000}
+                    step={10}
+                    value={priceRange}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setPriceRange(val);
+                      setPriceMax(val);
+                    }}
+                    className="w-full h-[6px] appearance-none rounded-full bg-[#BDBDBD] outline-none cursor-pointer accent-[#23A6F0]
+                      [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4
+                      [&::-webkit-slider-thumb]:bg-[#23A6F0] [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer
+                      [&::-webkit-slider-thumb]:shadow-[0_0_0_3px_rgba(35,166,240,0.2)]"
+                  />
+                  {/* Min / Max Inputs */}
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="number"
+                      value={priceMin}
+                      onChange={(e) => setPriceMin(Number(e.target.value))}
+                      className="w-full border border-[#EBEBEB] rounded px-3 py-2 text-sm text-[#252B42] outline-none focus:border-[#23A6F0]"
+                      placeholder="0"
+                      min={0}
+                    />
+                    <input
+                      type="number"
+                      value={priceMax}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setPriceMax(val);
+                        setPriceRange(val);
+                      }}
+                      className="w-full border border-[#EBEBEB] rounded px-3 py-2 text-sm text-[#252B42] outline-none focus:border-[#23A6F0]"
+                      placeholder="1000"
+                      min={0}
+                    />
+                  </div>
+                  {/* Apply Filter Button */}
+                  <button
+                    onClick={handleApplyFilters}
+                    className="w-full bg-[#23A6F0] text-white py-2.5 rounded text-sm font-bold hover:bg-[#1a8cd1] transition-all"
+                  >
+                    Filter
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ======================== PRODUCT GRID / LIST ======================== */}

@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
-import { Switch, Route, useLocation } from 'react-router-dom';
+import { Switch, Route } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 import Header from './layout/Header';
 import Footer from './layout/Footer';
@@ -18,13 +20,12 @@ import PricingPage from './pages/PricingPage';
 import SignUpPage from './pages/SignUpPage';
 import LoginPage from './pages/LoginPage';
 import PreviousOrdersPage from './pages/PreviousOrdersPage';
+import BlogPage from './pages/BlogPage';
 
 import { verifyToken } from './store/actions/clientActions';
 
 function App() {
-  const { pathname } = useLocation();
   const dispatch = useDispatch();
-  const hideHeader = ['/about', '/pricing'].includes(pathname);
 
   useEffect(() => {
     dispatch(verifyToken());
@@ -32,7 +33,7 @@ function App() {
 
   return (
     <div className="min-h-screen flex flex-col font-['Montserrat']">
-      {!hideHeader && <Header />}
+     <Header />
       <PageContent>
         <Switch>
           <Route exact path="/">
@@ -43,6 +44,9 @@ function App() {
           </Route>
           <Route exact path="/shop/:gender/:categoryName/:categoryId">
             <ShopPage />
+          </Route>
+          <Route exact path="/blog">
+            <BlogPage />
           </Route>
           <Route path="/shop/:gender/:categoryName/:categoryId/:productNameSlug/:productId">
             <ProductDetailPage />
@@ -80,6 +84,18 @@ function App() {
         </Switch>
       </PageContent>
       <Footer />
+      <ToastContainer 
+        position="top-right" 
+        autoClose={3000} 
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+      />
     </div>
   );
 }
