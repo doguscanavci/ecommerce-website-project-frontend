@@ -122,9 +122,9 @@ const SignUpPage = () => {
           )}
 
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
-            {/* Name */}
+            {/* Fullname */}
             <div>
-              <label className={labelClass}>Name</label>
+              <label className={labelClass}>Fullname</label>
               <input
                 type="text"
                 placeholder="Your full name"
@@ -304,7 +304,7 @@ const SignUpPage = () => {
             <p className="text-center text-sm text-[#737373]">
               Already have an account?{' '}
               <Link to="/login" className="text-[#23A6F0] font-bold hover:underline">
-                Login
+                Sign in
               </Link>
             </p>
           </form>

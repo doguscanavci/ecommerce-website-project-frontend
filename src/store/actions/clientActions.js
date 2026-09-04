@@ -1,3 +1,5 @@
+import { login, verifyToken as verifyTokenService } from '../../api/authService';
+import { getRoles as getRolesService } from '../../api/roleService';
 import api from '../../api/axiosInstance';
 
 // ======================== BASIC SET ACTIONS ======================== //
@@ -9,23 +11,22 @@ export const setAddressList = (addressList) => ({ type: 'SET_ADDRESS_LIST', payl
 export const setCreditCards = (creditCards) => ({ type: 'SET_CREDIT_CARDS', payload: creditCards });
 
 // ======================== THUNK: FETCH ROLES ONLY IF NOT ALREADY FETCHED ======================== //
-export const fetchRoles = () => (dispatch, getState) => {
+export const fetchRoles = () => async (dispatch, getState) => {
   const { client } = getState();
   if (client.roles.length > 0) return;
 
-  api.get('/roles')
-    .then((res) => {
-      dispatch(setRoles(res.data));
-    })
-    .catch((err) => {
-      console.error('Failed to fetch roles:', err);
-    });
+  try {
+    const data = await getRolesService();
+    dispatch(setRoles(data));
+  } catch (err) {
+    console.error('Failed to fetch roles:', err);
+  }
 };
 
 // ======================== THUNK: LOGIN USER ======================== //
 export const loginUser = (email, password, rememberMe) => async (dispatch) => {
-  const response = await api.post('/login', { email, password });
-  const { token, name, email: userEmail, role_id } = response.data;
+  const data = await login(email, password);
+  const { token, name, email: userEmail, role_id } = data;
 
   // Save user to store
   const user = { name, email: userEmail, role_id, token };
@@ -48,10 +49,8 @@ export const verifyToken = () => async (dispatch) => {
   if (!token) return;
 
   try {
-    const response = await api.get('/verify', {
-      headers: { Authorization: token },
-    });
-    const userData = response.data;
+    api.defaults.headers.common['Authorization'] = token;
+    const userData = await verifyTokenService();
     const newToken = userData.token || token;
     dispatch(setUser({ ...userData, token: newToken }));
     api.defaults.headers.common['Authorization'] = newToken;

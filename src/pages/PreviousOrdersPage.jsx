@@ -92,7 +92,7 @@ const PreviousOrdersPage = () => {
 
             {/* Table Header */}
             <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-[#FAFAFA] rounded text-[#252B42] font-bold text-sm">
-              <div className="col-span-1">Sipariş #</div>
+              <div className="col-span-1">Sipariş No</div>
               <div className="col-span-3">Tarih</div>
               <div className="col-span-2">Ürün Sayısı</div>
               <div className="col-span-2">Toplam</div>
@@ -112,8 +112,8 @@ const PreviousOrdersPage = () => {
                     className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-4 cursor-pointer hover:bg-[#FAFAFA] transition-colors items-center"
                   >
                     <div className="col-span-1">
-                      <span className="md:hidden text-[#737373] text-xs font-bold">Sipariş # </span>
-                      <span className="text-[#252B42] font-bold text-sm">{order.id}</span>
+                      <span className="md:hidden text-[#737373] text-xs font-bold">Sipariş No </span>
+                      <span className="text-[#252B42] font-bold text-sm">#{order.id}</span>
                     </div>
                     <div className="col-span-3">
                       <span className="md:hidden text-[#737373] text-xs font-bold">Tarih: </span>

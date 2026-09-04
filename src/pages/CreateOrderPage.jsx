@@ -4,8 +4,10 @@ import { Link, Redirect } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { Plus, Trash2, X, Loader2, User, Phone, MapPin, CreditCard, CheckCircle } from 'lucide-react';
-import api from '../api/axiosInstance';
 import { setAddress, setPayment, setCart } from '../store/actions/shoppingCartActions';
+import { getAddresses, createAddress, updateAddress, deleteAddress } from '../api/addressService';
+import { getCards, createCard, updateCard, deleteCard } from '../api/cardService';
+import { createOrder } from '../api/orderService';
 
 const CITIES = [
   'Adana','Adıyaman','Afyonkarahisar','Ağrı','Amasya','Ankara','Antalya','Artvin',
@@ -69,8 +71,8 @@ const CreateOrderPage = () => {
   const fetchAddresses = async () => {
     setAddressLoading(true);
     try {
-      const res = await api.get('/user/address');
-      const data = Array.isArray(res.data) ? res.data : Object.values(res.data);
+      const res = await getAddresses();
+      const data = Array.isArray(res) ? res : Object.values(res);
       setAddresses(data);
       if (!selectedAddressId && data.length > 0) {
         setSelectedAddressId(data[0].id);
@@ -83,8 +85,8 @@ const CreateOrderPage = () => {
   const fetchCards = async () => {
     setCardLoading(true);
     try {
-      const res = await api.get('/user/card');
-      const data = Array.isArray(res.data) ? res.data : Object.values(res.data);
+      const res = await getCards();
+      const data = Array.isArray(res) ? res : Object.values(res);
       setCards(data);
       if (!selectedCardId && data.length > 0) { setSelectedCardId(data[0].id); dispatch(setPayment(data[0])); }
     } catch (err) { console.error(err); }
@@ -113,7 +115,7 @@ const CreateOrderPage = () => {
 
   const handleDeleteAddress = async (id) => {
     if (!window.confirm('Bu adresi silmek istediğinize emin misiniz?')) return;
-    try { await api.delete(`/user/address/${id}`); toast.success('Adres silindi'); if (selectedAddressId === id) { setSelectedAddressId(null); dispatch(setAddress({})); } fetchAddresses(); }
+    try { await deleteAddress(id); toast.success('Adres silindi'); if (selectedAddressId === id) { setSelectedAddressId(null); dispatch(setAddress({})); } fetchAddresses(); }
     catch { toast.error('Adres silinemedi'); }
   };
 
@@ -126,8 +128,8 @@ const CreateOrderPage = () => {
   const onAddressSubmit = async (data) => {
     setAddressSubmitting(true);
     try {
-      if (editingAddress) { await api.put('/user/address', { id: editingAddress.id, ...data }); toast.success('Adres güncellendi'); }
-      else { await api.post('/user/address', data); toast.success('Adres eklendi'); }
+      if (editingAddress) { await updateAddress({ id: editingAddress.id, ...data }); toast.success('Adres güncellendi'); }
+      else { await createAddress(data); toast.success('Adres eklendi'); }
       setShowAddressForm(false); setEditingAddress(null); addressForm.reset(); fetchAddresses();
     } catch (err) { toast.error(err.response?.data?.message || 'İşlem başarısız'); }
     finally { setAddressSubmitting(false); }
@@ -147,7 +149,7 @@ const CreateOrderPage = () => {
 
   const handleDeleteCard = async (id) => {
     if (!window.confirm('Bu kartı silmek istediğinize emin misiniz?')) return;
-    try { await api.delete(`/user/card/${id}`); toast.success('Kart silindi'); if (selectedCardId === id) { setSelectedCardId(null); dispatch(setPayment({})); } fetchCards(); }
+    try { await deleteCard(id); toast.success('Kart silindi'); if (selectedCardId === id) { setSelectedCardId(null); dispatch(setPayment({})); } fetchCards(); }
     catch { toast.error('Kart silinemedi'); }
   };
 
@@ -161,8 +163,8 @@ const CreateOrderPage = () => {
     setCardSubmitting(true);
     const payload = { ...data, expire_month: Number(data.expire_month), expire_year: Number(data.expire_year) };
     try {
-      if (editingCard) { await api.put('/user/card', { id: editingCard.id, ...payload }); toast.success('Kart güncellendi'); }
-      else { await api.post('/user/card', payload); toast.success('Kart eklendi'); }
+      if (editingCard) { await updateCard({ id: editingCard.id, ...payload }); toast.success('Kart güncellendi'); }
+      else { await createCard(payload); toast.success('Kart eklendi'); }
       setShowCardForm(false); setEditingCard(null); cardForm.reset(); fetchCards();
     } catch (err) { toast.error(err.response?.data?.message || 'İşlem başarısız'); }
     finally { setCardSubmitting(false); }
@@ -206,7 +208,7 @@ const CreateOrderPage = () => {
 
     setOrderSubmitting(true);
     try {
-      await api.post('/order', orderPayload);
+      await createOrder(orderPayload);
       dispatch(setCart([]));
       dispatch(setAddress({}));
       dispatch(setPayment({}));

@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { Search, ShoppingCart, Menu, User, Heart, Phone, Mail, ChevronDown } from 'lucide-react';
+import { Search, ShoppingCart, Menu, User, Heart, Phone, Mail, ChevronDown, Trash2 } from 'lucide-react';
 import { FaInstagram, FaYoutube, FaFacebook, FaTwitter } from 'react-icons/fa';
 import md5 from 'md5';
 import { logoutUser } from '../store/actions/clientActions';
 import { fetchCategories } from '../store/actions/productActions';
+import { setCartOpen, removeFromCart } from '../store/actions/shoppingCartActions'; // <--- removeFromCart eklendi
 
 const getGravatarUrl = (email, size = 30) => {
   const hash = md5(email.trim().toLowerCase());
@@ -29,11 +30,13 @@ const genderToSlug = (gender) => gender === 'k' ? 'kadin' : 'erkek';
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShopOpen, setIsShopOpen] = useState(false);
-  const [isCartOpen, setIsCartOpen] = useState(false);
+  
   const dispatch = useDispatch();
   const user = useSelector((state) => state.client.user);
   const categories = useSelector((state) => state.product.categories);
   const cart = useSelector((state) => state.shoppingCart.cart);
+  const isCartOpen = useSelector((state) => state.shoppingCart.isOpen);
+
   const isLoggedIn = user && user.email;
 
   // Total item count in cart
@@ -52,6 +55,10 @@ const Header = () => {
 
   const handleLogout = () => {
     dispatch(logoutUser());
+  };
+
+  const handleRemoveProduct = (productId) => {
+    dispatch(removeFromCart(productId));
   };
 
   return (
@@ -79,13 +86,13 @@ const Header = () => {
         {/* Logo + Mobile Hamburger */}
         <div className="flex items-center justify-between w-full md:w-auto">
           <Link to="/">
-            <h3 className="text-2xl font-bold text-[#252B42]">Bandage</h3>
+            <h3 className="text-[#252B42] font-bold text-2xl">Bandage</h3>
           </Link>
           <div className="flex md:hidden items-center gap-4">
             {/* Mobile Cart Icon */}
             <div
               className="relative text-[#252B42] cursor-pointer"
-              onClick={() => setIsCartOpen(!isCartOpen)}
+              onClick={() => dispatch(setCartOpen(!isCartOpen))}
             >
               <ShoppingCart size={22} />
               {cartItemCount > 0 && (
@@ -212,31 +219,48 @@ const Header = () => {
           {/* Cart with Dropdown */}
           <div
             className="relative"
-            onMouseEnter={() => setIsCartOpen(true)}
-            onMouseLeave={() => setIsCartOpen(false)}
+            onMouseEnter={() => dispatch(setCartOpen(true))}
+            onMouseLeave={() => dispatch(setCartOpen(false))}
           >
-            <div className="flex items-center gap-1 cursor-pointer">
+            <div 
+              className="flex items-center gap-1 cursor-pointer py-2"
+              onClick={() => dispatch(setCartOpen(!isCartOpen))}
+            >
               <ShoppingCart size={18} />
               <span>{cartItemCount}</span>
             </div>
 
             {isCartOpen && cart.length > 0 && (
-              <div className="absolute top-full right-0 bg-white shadow-lg border border-[#EBEBEB] rounded-lg p-4 z-50 w-[320px]">
+              <div className="absolute top-full right-0 bg-white shadow-lg border border-[#EBEBEB] rounded-lg p-4 z-50 w-[340px]">
                 <p className="text-[#252B42] font-bold text-sm mb-3">Sepetim ({cartItemCount} Ürün)</p>
 
-                <div className="flex flex-col gap-3 max-h-[300px] overflow-y-auto">
+                <div className="flex flex-col gap-3 max-h-[300px] overflow-y-auto pr-1">
                   {cart.map((item) => (
-                    <div key={item.product.id} className="flex gap-3 items-center">
-                      <img
-                        src={item.product.images?.[0]?.url}
-                        alt={item.product.name}
-                        className="w-14 h-14 object-cover rounded flex-shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[#252B42] text-xs font-bold truncate">{item.product.name}</p>
-                        <p className="text-[#737373] text-xs">Adet: {item.count}</p>
-                        <p className="text-[#23A6F0] text-sm font-bold">${(item.product.price * item.count).toFixed(2)}</p>
+                    <div key={item.product.id} className="flex gap-3 items-center justify-between border-b border-[#F3F3F3] pb-2 last:border-0">
+                      <div className="flex gap-3 items-center min-w-0 flex-1">
+                        <img
+                          src={item.product.images?.[0]?.url}
+                          alt={item.product.name}
+                          className="w-12 h-12 object-cover rounded flex-shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[#252B42] text-xs font-bold truncate">{item.product.name}</p>
+                          <p className="text-[#737373] text-xs">Adet: {item.count}</p>
+                          <p className="text-[#23A6F0] text-sm font-bold">${(item.product.price * item.count).toFixed(2)}</p>
+                        </div>
                       </div>
+
+                      {/* Silme Butonu */}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRemoveProduct(item.product.id);
+                        }}
+                        className="text-[#737373] hover:text-red-500 transition-colors p-1.5 rounded-full hover:bg-red-50 flex-shrink-0"
+                        title="Ürünü Sil"
+                      >
+                        <Trash2 size={16} />
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -251,11 +275,15 @@ const Header = () => {
                 <div className="flex gap-2">
                   <Link
                     to="/cart"
+                    onClick={() => dispatch(setCartOpen(false))}
                     className="flex-1 text-center border border-[#23A6F0] text-[#23A6F0] py-2 rounded text-sm font-bold hover:bg-[#23A6F0] hover:text-white transition-all"
                   >
                     Sepete Git
                   </Link>
-                  <button className="flex-1 bg-[#23A6F0] text-white py-2 rounded text-sm font-bold hover:bg-[#1a8cd1] transition-all">
+                  <button 
+                    onClick={() => dispatch(setCartOpen(false))}
+                    className="flex-1 bg-[#23A6F0] text-white py-2 rounded text-sm font-bold hover:bg-[#1a8cd1] transition-all"
+                  >
                     Siparişi Tamamla
                   </button>
                 </div>
@@ -274,24 +302,47 @@ const Header = () => {
           <p className="text-[#252B42] font-bold text-sm mb-3">Sepetim ({cartItemCount} Ürün)</p>
           <div className="flex flex-col gap-3 max-h-[250px] overflow-y-auto">
             {cart.map((item) => (
-              <div key={item.product.id} className="flex gap-3 items-center">
-                <img
-                  src={item.product.images?.[0]?.url}
-                  alt={item.product.name}
-                  className="w-12 h-12 object-cover rounded flex-shrink-0"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[#252B42] text-xs font-bold truncate">{item.product.name}</p>
-                  <p className="text-[#737373] text-xs">Adet: {item.count}</p>
-                  <p className="text-[#23A6F0] text-sm font-bold">${(item.product.price * item.count).toFixed(2)}</p>
+              <div key={item.product.id} className="flex gap-3 items-center justify-between border-b border-[#F3F3F3] pb-2 last:border-0">
+                <div className="flex gap-3 items-center min-w-0 flex-1">
+                  <img
+                    src={item.product.images?.[0]?.url}
+                    alt={item.product.name}
+                    className="w-12 h-12 object-cover rounded flex-shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[#252B42] text-xs font-bold truncate">{item.product.name}</p>
+                    <p className="text-[#737373] text-xs">Adet: {item.count}</p>
+                    <p className="text-[#23A6F0] text-sm font-bold">${(item.product.price * item.count).toFixed(2)}</p>
+                  </div>
                 </div>
+
+                {/* Mobile Silme Butonu */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRemoveProduct(item.product.id);
+                  }}
+                  className="text-[#737373] hover:text-red-500 transition-colors p-1.5 rounded-full hover:bg-red-50 flex-shrink-0"
+                  title="Ürünü Sil"
+                >
+                  <Trash2 size={16} />
+                </button>
               </div>
             ))}
           </div>
           <hr className="border-[#EBEBEB] my-3" />
-          <div className="flex justify-between items-center">
+          <div className="flex justify-between items-center mb-3">
             <span className="text-[#252B42] font-bold text-sm">Toplam:</span>
             <span className="text-[#23A6F0] font-bold">${cartTotal.toFixed(2)}</span>
+          </div>
+          <div className="flex gap-2">
+            <Link
+              to="/cart"
+              onClick={() => dispatch(setCartOpen(false))}
+              className="flex-1 text-center border border-[#23A6F0] text-[#23A6F0] py-2 rounded text-sm font-bold hover:bg-[#23A6F0] hover:text-white transition-all"
+            >
+              Sepete Git
+            </Link>
           </div>
         </div>
       )}
@@ -299,4 +350,4 @@ const Header = () => {
   );
 };
 
-export default Header;  
+export default Header;

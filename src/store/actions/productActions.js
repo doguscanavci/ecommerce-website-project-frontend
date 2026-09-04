@@ -1,4 +1,5 @@
-import api from '../../api/axiosInstance';
+import { getCategories } from '../../api/categoryService';
+import { getProducts, getProductById } from '../../api/productService';
 
 // ======================== BASIC SET ACTIONS ======================== //
 export const setCategories = (categories) => ({ type: 'SET_CATEGORIES', payload: categories });
@@ -16,8 +17,8 @@ export const setDetailFetchState = (fetchState) => ({ type: 'SET_DETAIL_FETCH_ST
 // ======================== THUNK: FETCH CATEGORIES ======================== //
 export const fetchCategories = () => async (dispatch) => {
   try {
-    const response = await api.get('/categories');
-    dispatch(setCategories(response.data));
+    const data = await getCategories();
+    dispatch(setCategories(data));
   } catch (error) {
     console.error('Failed to fetch categories:', error);
   }
@@ -27,21 +28,9 @@ export const fetchCategories = () => async (dispatch) => {
 export const fetchProducts = (queryParams = {}) => async (dispatch) => {
   dispatch(setFetchState('FETCHING'));
   try {
-    // Build query string from params
-    const params = new URLSearchParams();
-
-    if (queryParams.category) params.append('category', queryParams.category);
-    if (queryParams.sort) params.append('sort', queryParams.sort);
-    if (queryParams.filter) params.append('filter', queryParams.filter);
-    if (queryParams.limit) params.append('limit', queryParams.limit);
-    if (queryParams.offset) params.append('offset', queryParams.offset);
-
-    const queryString = params.toString();
-    const url = queryString ? `/products?${queryString}` : '/products';
-
-    const response = await api.get(url);
-    dispatch(setProductList(response.data.products || response.data));
-    dispatch(setTotal(response.data.total || response.data.length));
+    const data = await getProducts(queryParams);
+    dispatch(setProductList(data.products || data));
+    dispatch(setTotal(data.total || data.length));
     dispatch(setFetchState('FETCHED'));
   } catch (error) {
     dispatch(setFetchState('FAILED'));
@@ -53,9 +42,8 @@ export const fetchProducts = (queryParams = {}) => async (dispatch) => {
 export const fetchProductDetail = (productId) => async (dispatch) => {
   dispatch(setDetailFetchState('FETCHING'));
   try {
-    const response = await api.get(`/products/${productId}`);
-    
-    dispatch(setCurrentProduct(response.data));
+    const data = await getProductById(productId);
+    dispatch(setCurrentProduct(data));
     dispatch(setDetailFetchState('FETCHED'));
   } catch (error) {
     dispatch(setDetailFetchState('FAILED'));

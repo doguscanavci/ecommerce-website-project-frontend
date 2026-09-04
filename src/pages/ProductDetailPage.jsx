@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Heart, ShoppingCart, Eye, ArrowLeft } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import { fetchProducts, fetchProductDetail } from '../store/actions/productActions';
-import { addToCart } from '../store/actions/shoppingCartActions';
+import { addToCart, setCartOpen } from '../store/actions/shoppingCartActions';
 import { FaHooli, FaLyft, FaStripe, FaAws, FaRedditAlien, FaLeaf } from 'react-icons/fa';
 
 const ProductDetailPage = () => {
@@ -24,15 +24,16 @@ const ProductDetailPage = () => {
   }, [dispatch, productList.length]);
 
   useEffect(() => {
-  if (productId) {
-    setSelectedImageIndex(0);
-    dispatch(fetchProductDetail(productId));
-  }
-}, [dispatch, productId]);
+    if (productId) {
+      setSelectedImageIndex(0);
+      dispatch(fetchProductDetail(productId));
+    }
+  }, [dispatch, productId]);
 
   const handleAddToCart = () => {
     if (currentProduct) {
       dispatch(addToCart(currentProduct));
+      dispatch(setCartOpen(true));
     }
   };
 
