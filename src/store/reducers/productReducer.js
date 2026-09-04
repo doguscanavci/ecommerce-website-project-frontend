@@ -1,5 +1,6 @@
 const initialState = {
   categories: [],
+  categoriesFetchState: 'NOT_FETCHED',
   productList: [],
   total: 0,
   limit: 25,
@@ -14,6 +15,8 @@ export const productReducer = (state = initialState, action) => {
   switch (action.type) {
     case 'SET_CATEGORIES':
       return { ...state, categories: action.payload };
+    case 'SET_CATEGORIES_FETCH_STATE':
+      return { ...state, categoriesFetchState: action.payload };
     case 'SET_PRODUCT_LIST':
       return { ...state, productList: action.payload };
     case 'SET_TOTAL':
