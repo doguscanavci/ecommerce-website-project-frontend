@@ -3,7 +3,9 @@ import type { User } from '../../types/store';
 import type { ClientAction } from '../actions/clientActions';
 
 export interface ClientState {
-  user: Partial<User>; // giriş yokken `{}`
+  // giriş yokken `{}`. Readonly: Redux state'i doğrudan değiştirilmez; ayrıca TypeScript'in
+  // `const isLoggedIn = user && user.email` gibi bir değişken üzerinden `user.email`'i daraltabilmesi için gerekli
+  user: Readonly<Partial<User>>;
   addressList: Address[];
   creditCards: Card[];
   roles: Role[];

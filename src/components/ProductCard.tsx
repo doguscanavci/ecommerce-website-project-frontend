@@ -1,7 +1,12 @@
 import { Link } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useAppSelector } from '../store/hooks';
+import type { Product } from '../types/api';
 
-const slugify = (text) => {
+interface ProductCardProps {
+  product: Product;
+}
+
+const slugify = (text: string) => {
   return text
     .toLowerCase()
     .replace(/ş/g, 's')
@@ -14,10 +19,10 @@ const slugify = (text) => {
     .replace(/[^a-z0-9-]/g, '');
 };
 
-const genderToSlug = (gender) => gender === 'k' ? 'kadin' : 'erkek';
+const genderToSlug = (gender: string) => gender === 'k' ? 'kadin' : 'erkek';
 
-const ProductCard = ({ product }) => {
-  const categories = useSelector(state => state.product.categories);
+const ProductCard = ({ product }: ProductCardProps) => {
+  const categories = useAppSelector(state => state.product.categories);
   const originalPrice = (product?.price * 2).toFixed(2);
 
   // Find category for this product

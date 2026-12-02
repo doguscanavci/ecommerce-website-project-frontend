@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useSelector, useDispatch } from 'react-redux';
+import { useAppSelector, useAppDispatch } from '../store/hooks';
 import { Search, ShoppingCart, Menu, User, Heart, Phone, Mail, ChevronDown, Trash2 } from 'lucide-react';
 import { FaInstagram, FaYoutube, FaFacebook, FaTwitter } from 'react-icons/fa';
 import md5 from 'md5';
@@ -8,12 +8,12 @@ import { logoutUser } from '../store/actions/clientActions';
 import { fetchCategories } from '../store/actions/productActions';
 import { setCartOpen, removeFromCart } from '../store/actions/shoppingCartActions'; // <--- removeFromCart eklendi
 
-const getGravatarUrl = (email, size = 30) => {
+const getGravatarUrl = (email: string, size = 30) => {
   const hash = md5(email.trim().toLowerCase());
   return `https://www.gravatar.com/avatar/${hash}?s=${size}&d=identicon`;
 };
 
-const slugify = (text) => {
+const slugify = (text: string) => {
   return text
     .toLowerCase()
     .replace(/ş/g, 's')
@@ -25,17 +25,17 @@ const slugify = (text) => {
     .replace(/\s+/g, '-');
 };
 
-const genderToSlug = (gender) => gender === 'k' ? 'kadin' : 'erkek';
+const genderToSlug = (gender: string) => gender === 'k' ? 'kadin' : 'erkek';
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isShopOpen, setIsShopOpen] = useState(false);
   
-  const dispatch = useDispatch();
-  const user = useSelector((state) => state.client.user);
-  const categories = useSelector((state) => state.product.categories);
-  const cart = useSelector((state) => state.shoppingCart.cart);
-  const isCartOpen = useSelector((state) => state.shoppingCart.isOpen);
+  const dispatch = useAppDispatch();
+  const user = useAppSelector((state) => state.client.user);
+  const categories = useAppSelector((state) => state.product.categories);
+  const cart = useAppSelector((state) => state.shoppingCart.cart);
+  const isCartOpen = useAppSelector((state) => state.shoppingCart.isOpen);
 
   const isLoggedIn = user && user.email;
 
@@ -57,7 +57,7 @@ const Header = () => {
     dispatch(logoutUser());
   };
 
-  const handleRemoveProduct = (productId) => {
+  const handleRemoveProduct = (productId: number) => {
     dispatch(removeFromCart(productId));
   };
 

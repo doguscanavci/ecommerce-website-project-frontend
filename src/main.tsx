@@ -7,6 +7,11 @@ import App from './App';
 import './index.css';
 
 const container = document.getElementById('root');
+// getElementById bulamazsa null döner; createRoot null kabul etmez.
+// Bu kontrolden sonra TypeScript container'ın HTMLElement olduğunu bilir (narrowing).
+if (!container) {
+  throw new Error('Root element (#root) bulunamadı');
+}
 const root = createRoot(container);
 
 root.render(
