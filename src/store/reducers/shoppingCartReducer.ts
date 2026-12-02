@@ -1,3 +1,5 @@
+import type { Address, Card } from '../../types/api';
+import type { CartItem } from '../../types/store';
 import {
   ADD_TO_CART,
   REMOVE_FROM_CART,
@@ -5,22 +7,33 @@ import {
   TOGGLE_ITEM_CHECKED,
   SET_CART_OPEN,
 } from '../actions/shoppingCartActions';
+import type { ShoppingCartAction } from '../actions/shoppingCartActions';
 
-const initialState = {
+export interface ShoppingCartState {
+  cart: CartItem[];
+  payment: Partial<Card>; // seçim yokken `{}`
+  address: Partial<Address>; // seçim yokken `{}`
+  isOpen: boolean;
+}
+
+const initialState: ShoppingCartState = {
   cart: [],
   payment: {},
   address: {},
   isOpen: false, // Sepet dropdown görünürlük state'i
 };
 
-export const shoppingCartReducer = (state = initialState, action) => {
+export const shoppingCartReducer = (
+  state: ShoppingCartState = initialState,
+  action: ShoppingCartAction
+): ShoppingCartState => {
   switch (action.type) {
     case ADD_TO_CART: {
       const existingIndex = state.cart.findIndex(
         (item) => item.product.id === action.payload.id
       );
 
-      let updatedCart;
+      let updatedCart: CartItem[];
       if (existingIndex > -1) {
         updatedCart = state.cart.map((item, index) =>
           index === existingIndex

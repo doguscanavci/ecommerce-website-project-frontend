@@ -1,4 +1,17 @@
-const initialState = {
+import type { Address, Card, Role } from '../../types/api';
+import type { User } from '../../types/store';
+import type { ClientAction } from '../actions/clientActions';
+
+export interface ClientState {
+  user: Partial<User>; // giriş yokken `{}`
+  addressList: Address[];
+  creditCards: Card[];
+  roles: Role[];
+  theme: string;
+  language: string;
+}
+
+const initialState: ClientState = {
   user: {},
   addressList: [],
   creditCards: [],
@@ -7,7 +20,7 @@ const initialState = {
   language: '',
 };
 
-export const clientReducer = (state = initialState, action) => {
+export const clientReducer = (state: ClientState = initialState, action: ClientAction): ClientState => {
   switch (action.type) {
     case 'SET_USER':
       return { ...state, user: action.payload };

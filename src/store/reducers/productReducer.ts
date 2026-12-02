@@ -1,4 +1,21 @@
-const initialState = {
+import type { Category, Product } from '../../types/api';
+import type { FetchState } from '../../types/store';
+import type { ProductAction } from '../actions/productActions';
+
+export interface ProductState {
+  categories: Category[];
+  categoriesFetchState: FetchState;
+  productList: Product[];
+  total: number;
+  limit: number;
+  offset: number;
+  filter: string;
+  fetchState: FetchState;
+  currentProduct: Product | null; // detay sayfası açılmadan önce null
+  detailFetchState: FetchState;
+}
+
+const initialState: ProductState = {
   categories: [],
   categoriesFetchState: 'NOT_FETCHED',
   productList: [],
@@ -11,7 +28,7 @@ const initialState = {
   detailFetchState: 'NOT_FETCHED',
 };
 
-export const productReducer = (state = initialState, action) => {
+export const productReducer = (state: ProductState = initialState, action: ProductAction): ProductState => {
   switch (action.type) {
     case 'SET_CATEGORIES':
       return { ...state, categories: action.payload };
