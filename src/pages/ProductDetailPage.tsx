@@ -24,6 +24,13 @@ const ProductDetailPage = () => {
   const [activeTab, setActiveTab] = useState('description');
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
 
+  // Ürün değişince seçili görseli başa al: effect yerine render sırasında (ShopPage'deki prevCategoryId gibi)
+  const [prevProductId, setPrevProductId] = useState(productId);
+  if (productId !== prevProductId) {
+    setPrevProductId(productId);
+    setSelectedImageIndex(0);
+  }
+
   useEffect(() => {
     if (productList.length === 0) {
       dispatch(fetchProducts());
@@ -32,7 +39,6 @@ const ProductDetailPage = () => {
 
   useEffect(() => {
     if (productId) {
-      setSelectedImageIndex(0);
       dispatch(fetchProductDetail(productId));
     }
   }, [dispatch, productId]);
