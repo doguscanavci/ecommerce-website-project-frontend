@@ -18,32 +18,47 @@ const formatDate = (dateStr: string) => {
 
 const PreviousOrdersPage = () => {
   const user = useAppSelector((state) => state.client.user);
+  const authChecked = useAppSelector((state) => state.client.authChecked);
   const isLoggedIn = user && user.email;
 
   const [orders, setOrders] = useState<Order[]>([]);
+  // true ile başlıyor; siparişler yalnızca aşağıdaki effect'te çekildiği için ayrıca setLoading(true) gerekmiyor
   const [loading, setLoading] = useState(true);
   const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null);
 
-  const fetchOrders = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get<Order[]>('/order');
-      // Backend her zaman dizi döndürüyor; Object.values kısmı hiç çalışmıyor (bilinen ölü kod).
-      // Davranışı korumak için silmek yerine tipini veriyoruz.
-      const data = Array.isArray(res.data) ? res.data : Object.values<Order>(res.data);
-      setOrders(data);
-    } catch (err) {
-      console.error('Failed to fetch orders:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // [isLoggedIn]: sayfa yenilenince kullanıcı verifyToken ile SONRADAN yüklenir; o an siparişler çekilsin.
+  // setState'ler yalnızca .then/.catch/.finally içinde (effect gövdesinde senkron setState yok).
+  // ignore: effect yeniden çalışır veya sayfa kapanırsa eski isteğin sonucu state'e yazılmasın.
   useEffect(() => {
-    if (isLoggedIn) {
-      fetchOrders();
-    }
-  }, []);
+    if (!isLoggedIn) return;
+    let ignore = false;
+    api
+      .get<Order[]>('/order')
+      .then((res) => {
+        // Backend her zaman dizi döndürüyor; Object.values kısmı hiç çalışmıyor (bilinen ölü kod).
+        // Davranışı korumak için silmek yerine tipini veriyoruz.
+        const data = Array.isArray(res.data) ? res.data : Object.values<Order>(res.data);
+        if (!ignore) setOrders(data);
+      })
+      .catch((err) => {
+        console.error('Failed to fetch orders:', err);
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [isLoggedIn]);
+
+  // Açılıştaki token kontrolü bitmeden yönlendirme yapma (yenilemede /login'e atılmayı önler)
+  if (!authChecked) {
+    return (
+      <div className="flex justify-center py-20">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#23A6F0] border-t-transparent"></div>
+      </div>
+    );
+  }
 
   if (!isLoggedIn) {
     return <Redirect to="/login" />;

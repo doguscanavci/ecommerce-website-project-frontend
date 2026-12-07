@@ -14,6 +14,8 @@ export const setTheme = (theme: string) => ({ type: 'SET_THEME' as const, payloa
 export const setLanguage = (language: string) => ({ type: 'SET_LANGUAGE' as const, payload: language });
 export const setAddressList = (addressList: Address[]) => ({ type: 'SET_ADDRESS_LIST' as const, payload: addressList });
 export const setCreditCards = (creditCards: Card[]) => ({ type: 'SET_CREDIT_CARDS' as const, payload: creditCards });
+// Uygulama açılışındaki token kontrolü bitti (token yok, başarılı veya hatalı). Değer hiç false'a dönmediği için payload yok.
+export const setAuthChecked = () => ({ type: 'SET_AUTH_CHECKED' as const });
 
 /** Bu dosyadaki tüm düz action'ların birleşimi (union) */
 export type ClientAction =
@@ -22,7 +24,8 @@ export type ClientAction =
   | ReturnType<typeof setTheme>
   | ReturnType<typeof setLanguage>
   | ReturnType<typeof setAddressList>
-  | ReturnType<typeof setCreditCards>;
+  | ReturnType<typeof setCreditCards>
+  | ReturnType<typeof setAuthChecked>;
 
 // ======================== THUNK: FETCH ROLES ONLY IF NOT ALREADY FETCHED ======================== //
 export const fetchRoles = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
@@ -64,7 +67,10 @@ export const loginUser = (
 // ======================== THUNK: VERIFY TOKEN ON APP START (AUTO-LOGIN) ======================== //
 export const verifyToken = (): AppThunk<Promise<void>> => async (dispatch) => {
   const token = localStorage.getItem('token');
-  if (!token) return;
+  if (!token) {
+    dispatch(setAuthChecked());
+    return;
+  }
 
   try {
     api.defaults.headers.common['Authorization'] = token;
@@ -73,9 +79,12 @@ export const verifyToken = (): AppThunk<Promise<void>> => async (dispatch) => {
     dispatch(setUser({ ...userData, token: newToken }));
     api.defaults.headers.common['Authorization'] = newToken;
     localStorage.setItem('token', newToken);
-  } catch (err) {
+  } catch {
     localStorage.removeItem('token');
     delete api.defaults.headers.common['Authorization'];
+  } finally {
+    // setUser'dan SONRA: "kontrol bitti ama user boş" ara durumu oluşmasın (sayfalar yanlışlıkla /login'e atmasın)
+    dispatch(setAuthChecked());
   }
 };
 

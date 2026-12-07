@@ -11,6 +11,8 @@ export interface ClientState {
   roles: Role[];
   theme: string;
   language: string;
+  // Açılıştaki verifyToken bitti mi? false iken korumalı sayfalar /login'e yönlendirmez, bekler.
+  authChecked: boolean;
 }
 
 const initialState: ClientState = {
@@ -20,6 +22,7 @@ const initialState: ClientState = {
   roles: [],
   theme: '',
   language: '',
+  authChecked: false,
 };
 
 export const clientReducer = (state: ClientState = initialState, action: ClientAction): ClientState => {
@@ -36,6 +39,8 @@ export const clientReducer = (state: ClientState = initialState, action: ClientA
       return { ...state, addressList: action.payload };
     case 'SET_CREDIT_CARDS':
       return { ...state, creditCards: action.payload };
+    case 'SET_AUTH_CHECKED':
+      return { ...state, authChecked: true };
     default:
       return state;
   }

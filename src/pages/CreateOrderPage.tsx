@@ -52,6 +52,7 @@ const maskCardNo = (cardNo: string) => {
 const CreateOrderPage = () => {
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.client.user);
+  const authChecked = useAppSelector((state) => state.client.authChecked);
   const cart = useAppSelector((state) => state.shoppingCart.cart);
   const selectedAddress = useAppSelector((state) => state.shoppingCart.address);
   const selectedPaymentData = useAppSelector((state) => state.shoppingCart.payment);
@@ -123,6 +124,15 @@ const CreateOrderPage = () => {
       fetchCards();
     }
   }, [isLoggedIn]);
+
+  // Açılıştaki token kontrolü bitmeden yönlendirme yapma (yenilemede /login'e atılmayı önler)
+  if (!authChecked) {
+    return (
+      <div className="flex justify-center py-20">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#23A6F0] border-t-transparent"></div>
+      </div>
+    );
+  }
 
   if (!isLoggedIn) {
     return <Redirect to="/login" />;
