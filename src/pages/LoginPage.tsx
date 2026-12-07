@@ -4,8 +4,10 @@ import type { FieldError, SubmitHandler } from 'react-hook-form';
 import { useHistory, Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { isAxiosError } from 'axios';
 import { useAppDispatch } from '../store/hooks';
 import { loginUser } from '../store/actions/clientActions';
+import type { ApiErrorBody } from '../types/api';
 
 interface LoginFormValues {
   email: string;
@@ -37,8 +39,20 @@ const LoginPage = () => {
       toast.success('Successfully logged in!');
       history.goBack();
     } catch (err) {
-      // err tipi unknown: sadece Error ise .message'a güvenle erişebiliriz
-      toast.error((err instanceof Error && err.message) || 'Login failed. Please check your credentials.');
+      const defaultMessage = 'Login failed. Please check your credentials.';
+      let message = defaultMessage;
+
+      if (isAxiosError<ApiErrorBody>(err)) {
+        if (!err.response) {
+          // Yanıt yok: ağ hatası / sunucuya ulaşılamadı ("Network Error")
+          message = err.message || defaultMessage;
+        } else {
+          // Backend hatası: mesaj ErrorResponse'un `message` alanında (ör. 401 "Email veya şifre hatalı")
+          message = err.response.data?.message || defaultMessage;
+        }
+      }
+
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
