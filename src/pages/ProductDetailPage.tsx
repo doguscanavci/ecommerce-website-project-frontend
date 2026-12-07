@@ -7,9 +7,11 @@ import { fetchProducts, fetchProductDetail } from '../store/actions/productActio
 import { addToCart, setCartOpen } from '../store/actions/shoppingCartActions';
 import { FaHooli, FaLyft, FaStripe, FaAws, FaRedditAlien, FaLeaf } from 'react-icons/fa';
 
-// URL parametreleri her zaman string gelir. `?`: /product/:id rotasında productId hiç gelmiyor (bilinen bug)
+// URL parametreleri her zaman string gelir. Bu sayfa yalnızca
+// /shop/:gender/:categoryName/:categoryId/:productNameSlug/:productId rotasından açılıyor, productId hep var.
+// (Eski /product/:id rotası hiçbir yerden kullanılmadığı ve productId vermediği için kaldırıldı.)
 interface ProductDetailParams {
-  productId?: string;
+  productId: string;
 }
 
 const ProductDetailPage = () => {

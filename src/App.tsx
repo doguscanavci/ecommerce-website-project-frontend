@@ -51,9 +51,6 @@ function App() {
           <Route path="/shop/:gender/:categoryName/:categoryId/:productNameSlug/:productId">
             <ProductDetailPage />
           </Route>
-          <Route path="/product/:id">
-            <ProductDetailPage />
-          </Route>
           <Route path="/cart">
             <ShoppingCartPage />
           </Route>
