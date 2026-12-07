@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import type { FieldError, SubmitHandler } from 'react-hook-form';
 import { useHistory, Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -25,7 +25,7 @@ const SignUpPage = () => {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     formState: { errors },
   } = useForm<SignUpFormValues>({
@@ -44,8 +44,9 @@ const SignUpPage = () => {
     },
   });
 
-  const watchPassword = watch('password');
-  const watchRoleId = watch('role_id');
+  // useWatch: watch() ile aynı değerler, ama React Compiler ile uyumlu (react-hooks/incompatible-library)
+  const watchPassword = useWatch({ control, name: 'password' });
+  const watchRoleId = useWatch({ control, name: 'role_id' });
 
   // Fetch roles on mount
   useEffect(() => {
