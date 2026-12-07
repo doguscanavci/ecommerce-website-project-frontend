@@ -1,7 +1,18 @@
 import React from 'react';
 
 // ======================== BLOG POST DATA ========================
-const blogPosts = [
+interface BlogPost {
+  id: number;
+  image: string;
+  tags: string[];
+  title: string;
+  description: string;
+  date: string;
+  comments: number;
+  isNew: boolean;
+}
+
+const blogPosts: BlogPost[] = [
   {
     id: 1,
     image: 'https://images.unsplash.com/photo-1502139214982-d0ad755818d8?w=600&h=400&fit=crop',
@@ -85,7 +96,11 @@ const ChevronRightIcon = () => (
 );
 
 // ======================== BLOG CARD ========================
-const BlogCard = ({ post }) => (
+interface BlogCardProps {
+  post: BlogPost;
+}
+
+const BlogCard = ({ post }: BlogCardProps) => (
   <div className="blog-card">
     {/* Card Image */}
     <div className="card-image-wrapper">

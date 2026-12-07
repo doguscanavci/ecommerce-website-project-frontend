@@ -1,12 +1,24 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import type { FieldError, SubmitHandler } from 'react-hook-form';
 import { useHistory, Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
+import { isAxiosError } from 'axios';
 import api from '../api/axiosInstance';
+import type { ApiErrorBody, MessageResponse, Role, SignupPayload, StorePayload } from '../types/api';
+
+interface SignUpFormValues {
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  role_id: string; // <select> değeri her zaman metin; gönderirken Number() ile çevriliyor
+  store: StorePayload;
+}
 
 const SignUpPage = () => {
   const history = useHistory();
-  const [roles, setRoles] = useState([]);
+  const [roles, setRoles] = useState<Role[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -16,7 +28,7 @@ const SignUpPage = () => {
     watch,
     setValue,
     formState: { errors },
-  } = useForm({
+  } = useForm<SignUpFormValues>({
     defaultValues: {
       name: '',
       email: '',
@@ -37,7 +49,7 @@ const SignUpPage = () => {
 
   // Fetch roles on mount
   useEffect(() => {
-    api.get('/roles')
+    api.get<Role[]>('/roles')
       .then((res) => {
         setRoles(res.data);
         // Set default role_id to Customer (Müşteri)
@@ -57,12 +69,12 @@ const SignUpPage = () => {
   const selectedRole = roles.find((r) => String(r.id) === String(watchRoleId));
   const isStoreRole = selectedRole?.code === 'store';
 
-  const onSubmit = async (data) => {
+  const onSubmit: SubmitHandler<SignUpFormValues> = async (data) => {
     setIsSubmitting(true);
     setErrorMessage('');
 
-    // Build payload
-    const payload = {
+    // Build payload (SignupPayload'da store opsiyonel: aşağıda koşullu ekleniyor)
+    const payload: SignupPayload = {
       name: data.name,
       email: data.email,
       password: data.password,
@@ -80,14 +92,18 @@ const SignUpPage = () => {
     }
 
     try {
-      await api.post('/signup', payload);
+      await api.post<MessageResponse>('/signup', payload);
       alert('You need to click link in email to activate your account!');
       history.goBack();
     } catch (err) {
+      // err tipi unknown. isAxiosError bir type guard: true ise err'in AxiosError olduğunu biliriz.
+      // Cevap gövdesi nesne ({ message } / { error }) ya da düz metin olabilir.
+      const data = isAxiosError<ApiErrorBody | string>(err) ? err.response?.data : undefined;
+      const body = typeof data === 'object' ? data : undefined;
       const message =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        (typeof err.response?.data === 'string' ? err.response.data : '') ||
+        body?.message ||
+        body?.error ||
+        (typeof data === 'string' ? data : '') ||
         'An error occurred during sign up. Please try again.';
       setErrorMessage(message);
     } finally {
@@ -96,7 +112,7 @@ const SignUpPage = () => {
   };
 
   // Input style helper
-  const inputClass = (hasError) =>
+  const inputClass = (hasError?: FieldError) =>
     `w-full px-4 py-3 border rounded-[5px] text-sm text-[#252B42] outline-none transition-all focus:border-[#23A6F0] focus:ring-1 focus:ring-[#23A6F0] ${
       hasError ? 'border-red-400 bg-red-50' : 'border-[#E6E6E6] bg-white'
     }`;

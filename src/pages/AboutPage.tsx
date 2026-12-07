@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { FaTwitter, FaFacebook, FaInstagram } from 'react-icons/fa';
 import { FaHooli, FaLyft, FaStripe, FaAws, FaRedditAlien, FaLeaf } from 'react-icons/fa';
 import { Play } from 'lucide-react';

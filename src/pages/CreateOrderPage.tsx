@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
 import { Link, Redirect } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import type { FieldError, SubmitHandler } from 'react-hook-form';
 import { toast } from 'react-toastify';
+import { isAxiosError } from 'axios';
 import { Plus, Trash2, X, Loader2, User, Phone, MapPin, CreditCard, CheckCircle } from 'lucide-react';
+import { useAppSelector, useAppDispatch } from '../store/hooks';
 import { setAddress, setPayment, setCart } from '../store/actions/shoppingCartActions';
+import type { Address, ApiErrorBody, Card } from '../types/api';
 import { getAddresses, createAddress, updateAddress, deleteAddress } from '../api/addressService';
 import { getCards, createCard, updateCard, deleteCard } from '../api/cardService';
 import { createOrder } from '../api/orderService';
@@ -22,17 +25,36 @@ const CITIES = [
   'Ardahan','Iğdır','Yalova','Karabük','Kilis','Osmaniye','Düzce'
 ];
 
-const maskCardNo = (cardNo) => {
+// ======================== FORM TYPES ======================== //
+
+// Adres formunun alanları. `as const`: dizinin elemanları genel string değil, tam bu metinler.
+// Sıra, backend'in AddressResponse'undaki sırayla aynı (id hariç).
+const ADDRESS_FIELDS = ['title', 'name', 'surname', 'phone', 'city', 'district', 'neighborhood', 'address'] as const;
+
+// Form tipi doğrudan diziden türüyor: dizi ile tip birebir aynı olmak ZORUNDA (tek kaynak).
+// (typeof ADDRESS_FIELDS)[number] = 'title' | 'name' | ... | 'address'
+// Record<K, V> = K'deki her anahtarın değeri V tipinde olan nesne
+type AddressFormValues = Record<(typeof ADDRESS_FIELDS)[number], string>;
+
+interface CardFormValues {
+  card_no: string;
+  name_on_card: string;
+  // <select> metin verir ("3"); "Düzenle" ise backend'den gelen sayıyı (3) yazar. İkisi de gerçekten oluyor.
+  expire_month: string | number;
+  expire_year: string | number;
+}
+
+const maskCardNo = (cardNo: string) => {
   if (!cardNo || cardNo.length < 8) return cardNo;
   return cardNo.slice(0, 4) + ' **** **** ' + cardNo.slice(-4);
 };
 
 const CreateOrderPage = () => {
-  const dispatch = useDispatch();
-  const user = useSelector((state) => state.client.user);
-  const cart = useSelector((state) => state.shoppingCart.cart);
-  const selectedAddress = useSelector((state) => state.shoppingCart.address);
-  const selectedPaymentData = useSelector((state) => state.shoppingCart.payment);
+  const dispatch = useAppDispatch();
+  const user = useAppSelector((state) => state.client.user);
+  const cart = useAppSelector((state) => state.shoppingCart.cart);
+  const selectedAddress = useAppSelector((state) => state.shoppingCart.address);
+  const selectedPaymentData = useAppSelector((state) => state.shoppingCart.payment);
   const isLoggedIn = user && user.email;
 
   const [step, setStep] = useState(1);
@@ -49,30 +71,32 @@ const CreateOrderPage = () => {
   const grandTotal = totalPrice + shippingCost - shippingDiscount;
 
   // Address state
-  const [addresses, setAddresses] = useState([]);
+  const [addresses, setAddresses] = useState<Address[]>([]);
   const [addressLoading, setAddressLoading] = useState(true);
   const [showAddressForm, setShowAddressForm] = useState(false);
-  const [editingAddress, setEditingAddress] = useState(null);
+  const [editingAddress, setEditingAddress] = useState<Address | null>(null);
   const [addressSubmitting, setAddressSubmitting] = useState(false);
-  const [selectedAddressId, setSelectedAddressId] = useState(selectedAddress?.id || null);
+  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(selectedAddress?.id || null);
 
   // Card state
-  const [cards, setCards] = useState([]);
+  const [cards, setCards] = useState<Card[]>([]);
   const [cardLoading, setCardLoading] = useState(true);
   const [showCardForm, setShowCardForm] = useState(false);
-  const [editingCard, setEditingCard] = useState(null);
+  const [editingCard, setEditingCard] = useState<Card | null>(null);
   const [cardSubmitting, setCardSubmitting] = useState(false);
-  const [selectedCardId, setSelectedCardId] = useState(selectedPaymentData?.id || null);
+  const [selectedCardId, setSelectedCardId] = useState<number | null>(selectedPaymentData?.id || null);
   const [ccv, setCcv] = useState('');
 
-  const addressForm = useForm();
-  const cardForm = useForm();
+  const addressForm = useForm<AddressFormValues>();
+  const cardForm = useForm<CardFormValues>();
 
   const fetchAddresses = async () => {
     setAddressLoading(true);
     try {
       const res = await getAddresses();
-      const data = Array.isArray(res) ? res : Object.values(res);
+      // Backend her zaman dizi döndürüyor; Object.values kısmı hiç çalışmıyor (bilinen ölü kod).
+      // Davranışı korumak için silmek yerine tipini veriyoruz.
+      const data = Array.isArray(res) ? res : Object.values<Address>(res);
       setAddresses(data);
       if (!selectedAddressId && data.length > 0) {
         setSelectedAddressId(data[0].id);
@@ -86,7 +110,7 @@ const CreateOrderPage = () => {
     setCardLoading(true);
     try {
       const res = await getCards();
-      const data = Array.isArray(res) ? res : Object.values(res);
+      const data = Array.isArray(res) ? res : Object.values<Card>(res); // aynı ölü kod (yukarıya bakın)
       setCards(data);
       if (!selectedCardId && data.length > 0) { setSelectedCardId(data[0].id); dispatch(setPayment(data[0])); }
     } catch (err) { console.error(err); }
@@ -105,15 +129,18 @@ const CreateOrderPage = () => {
   }
 
   {/* ======================== ADDRESS ======================== */}
-  const handleSelectAddress = (addr) => { setSelectedAddressId(addr.id); dispatch(setAddress(addr)); };
+  const handleSelectAddress = (addr: Address) => { setSelectedAddressId(addr.id); dispatch(setAddress(addr)); };
 
-  const handleEditAddress = (addr) => {
+  const handleEditAddress = (addr: Address) => {
     setEditingAddress(addr);
-    Object.entries(addr).forEach(([k, v]) => { if (k !== 'id' && k !== 'user_id') addressForm.setValue(k, v || ''); });
+    // Eskiden: Object.entries(addr) ile id ve user_id dışındaki her alan. Backend'in döndürdüğü alanlar
+    // (id hariç) ADDRESS_FIELDS ile birebir aynı, yani aynı alanlar aynı sırayla dolduruluyor.
+    // k artık genel string değil, gerçek bir form alanı adı: hem setValue hem addr[k] tip kontrolünden geçiyor.
+    ADDRESS_FIELDS.forEach((k) => { addressForm.setValue(k, addr[k] || ''); });
     setShowAddressForm(true);
   };
 
-  const handleDeleteAddress = async (id) => {
+  const handleDeleteAddress = async (id: number) => {
     if (!window.confirm('Bu adresi silmek istediğinize emin misiniz?')) return;
     try { await deleteAddress(id); toast.success('Adres silindi'); if (selectedAddressId === id) { setSelectedAddressId(null); dispatch(setAddress({})); } fetchAddresses(); }
     catch { toast.error('Adres silinemedi'); }
@@ -125,20 +152,20 @@ const CreateOrderPage = () => {
     setShowAddressForm(true);
   };
 
-  const onAddressSubmit = async (data) => {
+  const onAddressSubmit: SubmitHandler<AddressFormValues> = async (data) => {
     setAddressSubmitting(true);
     try {
       if (editingAddress) { await updateAddress({ id: editingAddress.id, ...data }); toast.success('Adres güncellendi'); }
       else { await createAddress(data); toast.success('Adres eklendi'); }
       setShowAddressForm(false); setEditingAddress(null); addressForm.reset(); fetchAddresses();
-    } catch (err) { toast.error(err.response?.data?.message || 'İşlem başarısız'); }
+    } catch (err) { toast.error((isAxiosError<ApiErrorBody>(err) && err.response?.data?.message) || 'İşlem başarısız'); }
     finally { setAddressSubmitting(false); }
   };
 
   {/* ======================== CARD ======================== */}
-  const handleSelectCard = (card) => { setSelectedCardId(card.id); dispatch(setPayment(card)); };
+  const handleSelectCard = (card: Card) => { setSelectedCardId(card.id); dispatch(setPayment(card)); };
 
-  const handleEditCard = (card) => {
+  const handleEditCard = (card: Card) => {
     setEditingCard(card);
     cardForm.setValue('card_no', card.card_no);
     cardForm.setValue('expire_month', card.expire_month);
@@ -147,7 +174,7 @@ const CreateOrderPage = () => {
     setShowCardForm(true);
   };
 
-  const handleDeleteCard = async (id) => {
+  const handleDeleteCard = async (id: number) => {
     if (!window.confirm('Bu kartı silmek istediğinize emin misiniz?')) return;
     try { await deleteCard(id); toast.success('Kart silindi'); if (selectedCardId === id) { setSelectedCardId(null); dispatch(setPayment({})); } fetchCards(); }
     catch { toast.error('Kart silinemedi'); }
@@ -159,14 +186,14 @@ const CreateOrderPage = () => {
     setShowCardForm(true);
   };
 
-  const onCardSubmit = async (data) => {
+  const onCardSubmit: SubmitHandler<CardFormValues> = async (data) => {
     setCardSubmitting(true);
     const payload = { ...data, expire_month: Number(data.expire_month), expire_year: Number(data.expire_year) };
     try {
       if (editingCard) { await updateCard({ id: editingCard.id, ...payload }); toast.success('Kart güncellendi'); }
       else { await createCard(payload); toast.success('Kart eklendi'); }
       setShowCardForm(false); setEditingCard(null); cardForm.reset(); fetchCards();
-    } catch (err) { toast.error(err.response?.data?.message || 'İşlem başarısız'); }
+    } catch (err) { toast.error((isAxiosError<ApiErrorBody>(err) && err.response?.data?.message) || 'İşlem başarısız'); }
     finally { setCardSubmitting(false); }
   };
 
@@ -214,13 +241,14 @@ const CreateOrderPage = () => {
       dispatch(setPayment({}));
       setOrderComplete(true);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Sipariş oluşturulamadı');
+      toast.error((isAxiosError<ApiErrorBody>(err) && err.response?.data?.message) || 'Sipariş oluşturulamadı');
     } finally {
       setOrderSubmitting(false);
     }
   };
 
-  const inputClass = (hasError) =>
+  // FieldError: react-hook-form'un alan hatası tipi. Bir yerde inputClass(false) diye de çağrılıyor.
+  const inputClass = (hasError?: FieldError | boolean) =>
     `w-full px-4 py-2 border rounded-[5px] text-sm text-[#252B42] outline-none transition-all focus:border-[#23A6F0] focus:ring-1 focus:ring-[#23A6F0] ${
       hasError ? 'border-red-400 bg-red-50' : 'border-[#E6E6E6] bg-white'
     }`;

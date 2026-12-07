@@ -1,6 +1,7 @@
 import { useRef, useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import { Swiper, SwiperSlide } from 'swiper/react';
+// Bileşen olan `Swiper` ile çakışmasın diye slider nesnesinin tipini başka adla alıyoruz
+import type { Swiper as SwiperType } from 'swiper';
 import { Navigation, Pagination } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/navigation';
@@ -8,11 +9,12 @@ import 'swiper/css/pagination';
 
 import ProductCard from '../components/ProductCard';
 import { fetchProducts } from '../store/actions/productActions';
+import { useAppSelector, useAppDispatch } from '../store/hooks';
 
 const HomePage = () => {
-  const swiperRef = useRef(null);
-  const dispatch = useDispatch();
-  const { productList, fetchState } = useSelector(state => state.product);
+  const swiperRef = useRef<SwiperType | null>(null);
+  const dispatch = useAppDispatch();
+  const { productList, fetchState } = useAppSelector(state => state.product);
 
   useEffect(() => {
     dispatch(fetchProducts());
@@ -31,7 +33,7 @@ const HomePage = () => {
           touchStartPreventDefault={false}
           pagination={{ 
             clickable: true,
-            renderBullet: (index, className) => {
+            renderBullet: (_index, className) => {
               return `<span class="${className} !w-16 md:!w-20 !h-1.5 !bg-white !rounded-none !opacity-30 !mx-0 cursor-pointer transition-all"></span>`;
             },
           }}
@@ -143,7 +145,7 @@ const HomePage = () => {
         {fetchState === 'FETCHING' && (
           <p className="text-[#737373]">Yükleniyor...</p>
         )}
-        {fetchState === 'ERROR' && (
+        {fetchState === 'FAILED' && (
           <p className="text-red-500">Ürünler yüklenemedi.</p>
         )}
 
@@ -163,7 +165,7 @@ const HomePage = () => {
           loop={true}
           pagination={{ 
             clickable: true,
-            renderBullet: (index, className) => {
+            renderBullet: (_index, className) => {
               return `<span class="${className} !w-16 md:!w-20 !h-1.5 !bg-white !rounded-none !opacity-30 !mx-0 cursor-pointer transition-all"></span>`;
             },
           }}

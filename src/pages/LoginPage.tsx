@@ -1,21 +1,28 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import type { FieldError, SubmitHandler } from 'react-hook-form';
 import { useHistory, Link } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { useAppDispatch } from '../store/hooks';
 import { loginUser } from '../store/actions/clientActions';
+
+interface LoginFormValues {
+  email: string;
+  password: string;
+  rememberMe: boolean;
+}
 
 const LoginPage = () => {
   const history = useHistory();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({
+  } = useForm<LoginFormValues>({
     defaultValues: {
       email: '',
       password: '',
@@ -23,20 +30,21 @@ const LoginPage = () => {
     },
   });
 
-  const onSubmit = async (data) => {
+  const onSubmit: SubmitHandler<LoginFormValues> = async (data) => {
     setIsSubmitting(true);
     try {
       await dispatch(loginUser(data.email, data.password, data.rememberMe));
       toast.success('Successfully logged in!');
       history.goBack();
     } catch (err) {
-      toast.error(err.message || 'Login failed. Please check your credentials.');
+      // err tipi unknown: sadece Error ise .message'a güvenle erişebiliriz
+      toast.error((err instanceof Error && err.message) || 'Login failed. Please check your credentials.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const inputClass = (hasError) =>
+  const inputClass = (hasError?: FieldError) =>
     `w-full px-4 py-3 border rounded-[5px] text-sm text-[#252B42] outline-none transition-all focus:border-[#23A6F0] focus:ring-1 focus:ring-[#23A6F0] ${
       hasError ? 'border-red-400 bg-red-50' : 'border-[#E6E6E6] bg-white'
     }`;

@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useParams, useHistory, Link } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
 import { Heart, ShoppingCart, Eye, ArrowLeft } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
+import { useAppSelector, useAppDispatch } from '../store/hooks';
 import { fetchProducts, fetchProductDetail } from '../store/actions/productActions';
 import { addToCart, setCartOpen } from '../store/actions/shoppingCartActions';
 import { FaHooli, FaLyft, FaStripe, FaAws, FaRedditAlien, FaLeaf } from 'react-icons/fa';
 
+// URL parametreleri her zaman string gelir. `?`: /product/:id rotasında productId hiç gelmiyor (bilinen bug)
+interface ProductDetailParams {
+  productId?: string;
+}
+
 const ProductDetailPage = () => {
-  const { productId } = useParams();
-  const dispatch = useDispatch();
+  const { productId } = useParams<ProductDetailParams>();
+  const dispatch = useAppDispatch();
   const history = useHistory();
 
-  const { currentProduct, detailFetchState, productList } = useSelector(state => state.product);
+  const { currentProduct, detailFetchState, productList } = useAppSelector(state => state.product);
 
   const [activeTab, setActiveTab] = useState('description');
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);

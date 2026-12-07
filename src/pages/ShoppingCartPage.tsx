@@ -1,11 +1,11 @@
-import { useSelector, useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { Trash2, Minus, Plus, ShoppingCart } from 'lucide-react';
+import { useAppSelector, useAppDispatch } from '../store/hooks';
 import { removeFromCart, updateItemCount, toggleItemChecked } from '../store/actions/shoppingCartActions';
 
 const ShoppingCartPage = () => {
-  const dispatch = useDispatch();
-  const cart = useSelector((state) => state.shoppingCart.cart);
+  const dispatch = useAppDispatch();
+  const cart = useAppSelector((state) => state.shoppingCart.cart);
 
   const checkedItems = cart.filter((item) => item.checked);
   const totalPrice = checkedItems.reduce((sum, item) => sum + item.product.price * item.count, 0);

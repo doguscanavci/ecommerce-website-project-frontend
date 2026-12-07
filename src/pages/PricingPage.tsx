@@ -116,7 +116,8 @@ const faqs = [
 ];
 
 const PricingPage = () => {
-  const [billingPeriod, setBillingPeriod] = useState('monthly');
+  // keyof typeof pricingPlans = 'monthly' | 'yearly' (nesnenin anahtarlarından otomatik türer)
+  const [billingPeriod, setBillingPeriod] = useState<keyof typeof pricingPlans>('monthly');
 
   const currentPlans = pricingPlans[billingPeriod];
 

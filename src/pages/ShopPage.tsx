@@ -1,13 +1,23 @@
 import { useEffect, useState, useRef } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
 import { Link, useParams } from 'react-router-dom';
+import { useAppSelector, useAppDispatch } from '../store/hooks';
 import { fetchCategories, fetchProducts } from '../store/actions/productActions';
 import ProductCard from '../components/ProductCard';
 import { FaHooli, FaLyft, FaStripe, FaAws, FaRedditAlien, FaLeaf } from 'react-icons/fa';
+import type { ProductQueryParams } from '../types/api';
 
 const LIMIT = 25;
 
-const slugify = (text) => {
+// URL parametreleri (/shop sayfasında hiç gelmezler, bu yüzden opsiyonel)
+interface ShopParams {
+  gender?: string;
+  categoryId?: string;
+}
+
+// Sayfalamadaki bir öğe: sayfa numarası ya da "..." ayıracı
+type PageItem = number | '...';
+
+const slugify = (text: string) => {
   return text
     .toLowerCase()
     .replace(/ş/g, 's')
@@ -19,7 +29,7 @@ const slugify = (text) => {
     .replace(/\s+/g, '-');
 };
 
-const genderToSlug = (gender) => gender === 'k' ? 'kadin' : 'erkek';
+const genderToSlug = (gender: string) => gender === 'k' ? 'kadin' : 'erkek';
 
 const FILTER_COLORS = [
   { name: 'Blue', hex: '#23A6F0' },
@@ -29,30 +39,32 @@ const FILTER_COLORS = [
 ];
 
 const ShopPage = () => {
-  const dispatch = useDispatch();
-  const { gender, categoryId } = useParams();
-  const { categories, productList, fetchState, total } = useSelector(state => state.product);
+  const dispatch = useAppDispatch();
+  const { gender, categoryId } = useParams<ShopParams>();
+  const { categories, productList, fetchState, total } = useAppSelector(state => state.product);
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [viewType, setViewType] = useState('grid');
+  const [viewType, setViewType] = useState<'grid' | 'list'>('grid');
   const [sort, setSort] = useState('');
-  const [filter, setFilter] = useState('');
+  const [filter] = useState(''); // setter hiç kullanılmıyordu (bilinen ölü kod)
   const totalPages = Math.ceil(total / LIMIT);
 
   // Filter panel state
   const [showFilterPanel, setShowFilterPanel] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState(null);
-  const [selectedBrands, setSelectedBrands] = useState([]);
-  const [selectedColor, setSelectedColor] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [priceMin, setPriceMin] = useState(0);
   const [priceMax, setPriceMax] = useState(1000);
   const [priceRange, setPriceRange] = useState(1000);
-  const filterPanelRef = useRef(null);
+  const filterPanelRef = useRef<HTMLDivElement>(null);
 
   // Close filter panel on outside click
   useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (filterPanelRef.current && !filterPanelRef.current.contains(e.target)) {
+    // document'a eklenen dinleyici: React değil, tarayıcının MouseEvent tipi
+    const handleClickOutside = (e: MouseEvent) => {
+      // e.target bir EventTarget; contains() Node ister. mousedown'da hedef her zaman bir Node'dur.
+      if (filterPanelRef.current && e.target instanceof Node && !filterPanelRef.current.contains(e.target)) {
         setShowFilterPanel(false);
       }
     };
@@ -77,7 +89,7 @@ const ShopPage = () => {
   // Main function to fetch products
   const loadProducts = (pageNumber = currentPage) => {
     const offset = (pageNumber - 1) * LIMIT;
-    const queryParams = { limit: LIMIT, offset };
+    const queryParams: ProductQueryParams = { limit: LIMIT, offset };
 
     if (categoryId) queryParams.category = categoryId;
     if (selectedCategory) queryParams.category = selectedCategory;
@@ -100,7 +112,7 @@ const ShopPage = () => {
   };
 
   // Toggle brand selection
-  const toggleBrand = (brandTitle) => {
+  const toggleBrand = (brandTitle: string) => {
     setSelectedBrands(prev =>
       prev.includes(brandTitle)
         ? prev.filter(b => b !== brandTitle)
@@ -121,7 +133,7 @@ const ShopPage = () => {
 
   // Generate page numbers to display
   const getPageNumbers = () => {
-    const pages = [];
+    const pages: PageItem[] = [];
     if (totalPages <= 5) {
       for (let i = 1; i <= totalPages; i++) pages.push(i);
     } else {

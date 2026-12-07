@@ -10,6 +10,17 @@ export interface MessageResponse {
   message: string;
 }
 
+/**
+ * Hata cevaplarının gövdesi.
+ * message: backend'in ErrorResponse'u ({ message, status }).
+ * error: Spring'in varsayılan hata cevabı ({ error, status, path, ... }).
+ * İkisi de her zaman gelmeyebilir, bu yüzden opsiyonel.
+ */
+export interface ApiErrorBody {
+  message?: string;
+  error?: string;
+}
+
 // ======================== AUTH ======================== //
 
 /** LoginRequest */

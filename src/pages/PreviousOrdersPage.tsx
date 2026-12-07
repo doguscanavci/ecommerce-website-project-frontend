@@ -1,33 +1,36 @@
 import { useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
 import { Link, Redirect } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Package, ShoppingBag } from 'lucide-react';
 import api from '../api/axiosInstance';
+import { useAppSelector } from '../store/hooks';
+import type { Order } from '../types/api';
 
-const maskCardNo = (cardNo) => {
+const maskCardNo = (cardNo: string) => {
   const str = String(cardNo);
   if (str.length < 8) return str;
   return str.slice(0, 4) + ' **** **** ' + str.slice(-4);
 };
 
-const formatDate = (dateStr) => {
+const formatDate = (dateStr: string) => {
   const d = new Date(dateStr);
   return d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
 const PreviousOrdersPage = () => {
-  const user = useSelector((state) => state.client.user);
+  const user = useAppSelector((state) => state.client.user);
   const isLoggedIn = user && user.email;
 
-  const [orders, setOrders] = useState([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [expandedOrderId, setExpandedOrderId] = useState(null);
+  const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null);
 
   const fetchOrders = async () => {
     setLoading(true);
     try {
-      const res = await api.get('/order');
-      const data = Array.isArray(res.data) ? res.data : Object.values(res.data);
+      const res = await api.get<Order[]>('/order');
+      // Backend her zaman dizi döndürüyor; Object.values kısmı hiç çalışmıyor (bilinen ölü kod).
+      // Davranışı korumak için silmek yerine tipini veriyoruz.
+      const data = Array.isArray(res.data) ? res.data : Object.values<Order>(res.data);
       setOrders(data);
     } catch (err) {
       console.error('Failed to fetch orders:', err);
@@ -47,7 +50,7 @@ const PreviousOrdersPage = () => {
   }
 
 
-  const toggleExpand = (orderId) => {
+  const toggleExpand = (orderId: number) => {
     setExpandedOrderId(expandedOrderId === orderId ? null : orderId);
   };
 
