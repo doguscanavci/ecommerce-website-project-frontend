@@ -280,12 +280,13 @@ const Header = () => {
                   >
                     Sepete Git
                   </Link>
-                  <button 
+                  <Link
+                    to="/order"
                     onClick={() => dispatch(setCartOpen(false))}
-                    className="flex-1 bg-[#23A6F0] text-white py-2 rounded text-sm font-bold hover:bg-[#1a8cd1] transition-all"
+                    className="flex-1 text-center bg-[#23A6F0] text-white py-2 rounded text-sm font-bold hover:bg-[#1a8cd1] transition-all"
                   >
                     Siparişi Tamamla
-                  </button>
+                  </Link>
                 </div>
               </div>
             )}
