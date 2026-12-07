@@ -176,14 +176,19 @@ export interface OrderProductItemPayload {
   detail?: string;
 }
 
-/** CreateOrderRequest: dikkat, burada card_no number (Java'da Long) */
+/**
+ * CreateOrderRequest: Java'da card_no Long, card_ccv Integer. Yine de string gönderiyoruz:
+ * Jackson (Spring Boot varsayılanı) metinsel sayıyı ("9792...") Long/Integer'a tam çevirir.
+ * Number() ile göndermek 16 haneli numaralarda (ör. 9792 ile başlayan Troy) hassasiyet kaybına yol açıyordu.
+ * Not: CVV backend'de Integer olduğu için baştaki sıfır ("012") orada düşer; bu ayrı bir backend işi.
+ */
 export interface CreateOrderPayload {
   address_id: number;
-  card_no: number;
+  card_no: string;
   card_name: string;
   card_expire_month: number;
   card_expire_year: number;
-  card_ccv: number;
+  card_ccv: string;
   price: number;
   products: OrderProductItemPayload[];
 }

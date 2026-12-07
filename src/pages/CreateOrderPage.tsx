@@ -214,7 +214,12 @@ const CreateOrderPage = () => {
       toast.error('Adres ve kart seçimi yapınız');
       return;
     }
-    if (!ccv || ccv.length < 3) {
+    // Kayıtlı numara bozuk/eski olabilir; backend sipariş tarafında doğrulamıyor
+    if (!/^\d{16}$/.test(selectedCard.card_no)) {
+      toast.error('Kart numarası geçersiz, lütfen kartı düzenleyin');
+      return;
+    }
+    if (!/^\d{3}$/.test(ccv)) {
       toast.error('CVV giriniz (3 haneli)');
       return;
     }
@@ -230,11 +235,12 @@ const CreateOrderPage = () => {
     const orderPayload = {
       address_id: selectedAddressId,
       order_date: new Date().toISOString(),
-      card_no: Number(selectedCard.card_no),
+      // string olarak gönder: Number() 16 haneli numaralarda hassasiyet kaybettiriyordu (bkz. CreateOrderPayload)
+      card_no: selectedCard.card_no,
       card_name: selectedCard.name_on_card,
       card_expire_month: selectedCard.expire_month,
       card_expire_year: selectedCard.expire_year,
-      card_ccv: Number(ccv),
+      card_ccv: ccv,
       price: Number(grandTotal.toFixed(2)),
       products: checkedItems.map(item => ({
         product_id: item.product.id,
