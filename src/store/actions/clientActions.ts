@@ -2,6 +2,7 @@ import { login, verifyToken as verifyTokenService } from '../../api/authService'
 import { getRoles as getRolesService } from '../../api/roleService';
 import api from '../../api/axiosInstance';
 import { setCart } from './shoppingCartActions';
+import { clearToken, readToken, writeToken } from '../tokenStorage';
 import type { Address, Card, Role } from '../../types/api';
 import type { User } from '../../types/store';
 import type { AppThunk } from '../store';
@@ -57,21 +58,22 @@ export const loginUser = (
   // Set token on axios instance for future requests
   api.defaults.headers.common['Authorization'] = token;
 
-  // Save token to localStorage if remember me is checked
-  if (rememberMe) {
-    localStorage.setItem('token', token);
-  }
+  // Remember me: localStorage (tarayıcı kapanınca da kalır); değilse sessionStorage (F5'te kalır, sekme kapanınca gider).
+  // Önce ikisini de temizle: son giriş belirler (işaretsiz girişte eski kalıcı token geride kalmasın).
+  clearToken();
+  writeToken(token, rememberMe ? 'local' : 'session');
 
   return user;
 };
 
 // ======================== THUNK: VERIFY TOKEN ON APP START (AUTO-LOGIN) ======================== //
 export const verifyToken = (): AppThunk<Promise<void>> => async (dispatch) => {
-  const token = localStorage.getItem('token');
-  if (!token) {
+  const found = readToken();
+  if (!found) {
     dispatch(setAuthChecked());
     return;
   }
+  const { token, persistence } = found;
 
   try {
     api.defaults.headers.common['Authorization'] = token;
@@ -79,9 +81,10 @@ export const verifyToken = (): AppThunk<Promise<void>> => async (dispatch) => {
     const newToken = userData.token || token;
     dispatch(setUser({ ...userData, token: newToken }));
     api.defaults.headers.common['Authorization'] = newToken;
-    localStorage.setItem('token', newToken);
+    // Yenilenen token'ı bulunduğu depoya geri yaz (diğer depoya dokunma)
+    writeToken(newToken, persistence);
   } catch {
-    localStorage.removeItem('token');
+    clearToken();
     delete api.defaults.headers.common['Authorization'];
   } finally {
     // setUser'dan SONRA: "kontrol bitti ama user boş" ara durumu oluşmasın (sayfalar yanlışlıkla /login'e atmasın)
@@ -95,6 +98,6 @@ export const logoutUser = (): AppThunk => (dispatch) => {
   // Sepet tarayıcıda (localStorage) saklanıyor ve kullanıcıya bağlı değil:
   // ortak bilgisayarda sonraki kişi önceki kullanıcının sepetini görmesin
   dispatch(setCart([]));
-  localStorage.removeItem('token');
+  clearToken();
   delete api.defaults.headers.common['Authorization'];
 };
