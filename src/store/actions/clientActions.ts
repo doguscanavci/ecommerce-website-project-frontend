@@ -1,6 +1,7 @@
 import { login, verifyToken as verifyTokenService } from '../../api/authService';
 import { getRoles as getRolesService } from '../../api/roleService';
 import api from '../../api/axiosInstance';
+import { setCart } from './shoppingCartActions';
 import type { Address, Card, Role } from '../../types/api';
 import type { User } from '../../types/store';
 import type { AppThunk } from '../store';
@@ -91,6 +92,9 @@ export const verifyToken = (): AppThunk<Promise<void>> => async (dispatch) => {
 // ======================== THUNK: LOGOUT USER ======================== //
 export const logoutUser = (): AppThunk => (dispatch) => {
   dispatch(setUser({}));
+  // Sepet tarayıcıda (localStorage) saklanıyor ve kullanıcıya bağlı değil:
+  // ortak bilgisayarda sonraki kişi önceki kullanıcının sepetini görmesin
+  dispatch(setCart([]));
   localStorage.removeItem('token');
   delete api.defaults.headers.common['Authorization'];
 };

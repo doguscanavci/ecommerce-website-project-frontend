@@ -5,6 +5,7 @@ import { createLogger } from 'redux-logger';
 import { clientReducer } from './reducers/clientReducer';
 import { productReducer } from './reducers/productReducer';
 import { shoppingCartReducer } from './reducers/shoppingCartReducer';
+import { saveCart } from './cartStorage';
 import type { ClientAction } from './actions/clientActions';
 import type { ProductAction } from './actions/productActions';
 import type { ShoppingCartAction } from './actions/shoppingCartActions';
@@ -24,7 +25,21 @@ const rootReducer = combineReducers({
 // 3 parametreli imzada preloadedState tipi ayrı tutulduğu için sorun yok.
 // Çalışma anında fark yok: Redux, createStore(reducer, enhancer) çağrısını zaten içeride
 // createStore(reducer, undefined, enhancer) olarak yorumluyor (redux kaynak kodu, createStore başı).
+// Not: sepetin localStorage'dan yüklenmesi burada preloadedState ile DEĞİL, shoppingCartReducer'ın
+// initialState'inde yapılıyor. Sebep yukarıdaki tip sorunuyla aynı: preloadedState tipi `never` hesaplanıyor
+// ve bir nesne verilemiyor (tip zorlaması/any kullanmamak için bu yol seçildi).
 export const store = createStore(rootReducer, undefined, applyMiddleware(thunk, logger));
+
+// Sepet her değiştiğinde localStorage'a yaz. Middleware yerine subscribe: bize "hangi action" değil
+// "sepet değişti mi" lazım. Referans karşılaştırması sayesinde sepet değişmeyen action'larda yazılmaz.
+let lastCart = store.getState().shoppingCart.cart;
+store.subscribe(() => {
+  const { cart } = store.getState().shoppingCart;
+  if (cart !== lastCart) {
+    lastCart = cart;
+    saveCart(cart);
+  }
+});
 
 // ======================== TİPLER ======================== //
 

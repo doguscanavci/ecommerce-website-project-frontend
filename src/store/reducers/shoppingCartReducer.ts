@@ -8,6 +8,7 @@ import {
   SET_CART_OPEN,
 } from '../actions/shoppingCartActions';
 import type { ShoppingCartAction } from '../actions/shoppingCartActions';
+import { loadCart } from '../cartStorage';
 
 export interface ShoppingCartState {
   cart: CartItem[];
@@ -17,7 +18,10 @@ export interface ShoppingCartState {
 }
 
 const initialState: ShoppingCartState = {
-  cart: [],
+  // Sayfa yenilenince sepet kaybolmasın: localStorage'dan yüklenir (yazma işi store.ts'teki subscribe'da).
+  // Yalnızca cart saklanıyor; payment, address (kullanıcıya ait) ve isOpen (UI) her açılışta sıfırdan başlar.
+  // preloadedState yerine burada: bkz. store.ts'teki tip notu.
+  cart: loadCart(),
   payment: {},
   address: {},
   isOpen: false, // Sepet dropdown görünürlük state'i
