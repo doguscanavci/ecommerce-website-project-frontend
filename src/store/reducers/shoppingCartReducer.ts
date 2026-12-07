@@ -28,6 +28,15 @@ export const shoppingCartReducer = (
   action: ShoppingCartAction
 ): ShoppingCartState => {
   switch (action.type) {
+    case 'SET_CART':
+      return { ...state, cart: action.payload };
+
+    case 'SET_PAYMENT':
+      return { ...state, payment: action.payload };
+
+    case 'SET_ADDRESS':
+      return { ...state, address: action.payload };
+
     case ADD_TO_CART: {
       const existingIndex = state.cart.findIndex(
         (item) => item.product.id === action.payload.id

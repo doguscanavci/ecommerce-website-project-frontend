@@ -234,7 +234,7 @@ const CreateOrderPage = () => {
 
     const orderPayload = {
       address_id: selectedAddressId,
-      order_date: new Date().toISOString(),
+      // order_date gönderilmiyor: CreateOrderRequest'te yok; backend tarihi @PrePersist ile kendisi atıyor
       // string olarak gönder: Number() 16 haneli numaralarda hassasiyet kaybettiriyordu (bkz. CreateOrderPayload)
       card_no: selectedCard.card_no,
       card_name: selectedCard.name_on_card,
@@ -252,7 +252,8 @@ const CreateOrderPage = () => {
     setOrderSubmitting(true);
     try {
       await createOrder(orderPayload);
-      dispatch(setCart([]));
+      // Yalnızca sipariş edilen (işaretli) ürünleri çıkar; işaretlenmemişler sepette kalsın
+      dispatch(setCart(cart.filter((item) => !item.checked)));
       dispatch(setAddress({}));
       dispatch(setPayment({}));
       setOrderComplete(true);
