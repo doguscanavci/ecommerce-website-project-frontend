@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useHistory, useParams } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '../store/hooks';
 import { fetchCategories, fetchProducts } from '../store/actions/productActions';
 import ProductCard from '../components/ProductCard';
@@ -30,16 +30,11 @@ const slugify = (text: string) => {
 };
 
 const genderToSlug = (gender: string) => gender === 'k' ? 'kadin' : 'erkek';
-
-const FILTER_COLORS = [
-  { name: 'Blue', hex: '#23A6F0' },
-  { name: 'Green', hex: '#23856D' },
-  { name: 'Orange', hex: '#E77C40' },
-  { name: 'Dark Blue', hex: '#252B42' },
-];
+const genderLabel = (gender: string) => gender === 'k' ? 'Kadın' : 'Erkek';
 
 const ShopPage = () => {
   const dispatch = useAppDispatch();
+  const history = useHistory();
   const { gender, categoryId } = useParams<ShopParams>();
   const { categories, productList, fetchState, total } = useAppSelector(state => state.product);
 
@@ -50,13 +45,11 @@ const ShopPage = () => {
   const totalPages = Math.ceil(total / LIMIT);
 
   // Filter panel state
+  // Seçili kategorinin tek kaynağı URL'deki categoryId. Paneldeki seçim yalnızca bir taslak:
+  // "Filter"a basılınca ilgili kategori adresine gidilir (marka/renk/fiyat filtreleri backend
+  // desteklemediği için kaldırıldı).
   const [showFilterPanel, setShowFilterPanel] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
-  const [priceMin, setPriceMin] = useState(0);
-  const [priceMax, setPriceMax] = useState(1000);
-  const [priceRange, setPriceRange] = useState(1000);
+  const [pendingCategoryId, setPendingCategoryId] = useState<number | null>(null);
   const filterPanelRef = useRef<HTMLDivElement>(null);
 
   // Close filter panel on outside click
@@ -81,42 +74,47 @@ const ShopPage = () => {
     }
   }, [dispatch, categories.length]);
 
-  // Reset page to 1 when category changes
-  useEffect(() => {
+  // Reset page to 1 when category changes.
+  // Effect yerine render sırasında (React'in "önceki değeri sakla" kalıbı): React bu render'ı effect'ler
+  // çalışmadan yeniden başlatır, böylece yeni kategori eski sayfa numarasıyla bir kez gereksiz çekilmez.
+  const [prevCategoryId, setPrevCategoryId] = useState(categoryId);
+  if (categoryId !== prevCategoryId) {
+    setPrevCategoryId(categoryId);
     setCurrentPage(1);
-  }, [categoryId]);
+  }
 
-  // Main function to fetch products
-  const loadProducts = (pageNumber = currentPage) => {
-    const offset = (pageNumber - 1) * LIMIT;
+  // Fetch products when page number, category, sort or filter changes
+  useEffect(() => {
+    const offset = (currentPage - 1) * LIMIT;
     const queryParams: ProductQueryParams = { limit: LIMIT, offset };
 
     if (categoryId) queryParams.category = categoryId;
-    if (selectedCategory) queryParams.category = selectedCategory;
     if (sort) queryParams.sort = sort;
     if (filter) queryParams.filter = filter;
 
     dispatch(fetchProducts(queryParams));
+  }, [dispatch, currentPage, categoryId, sort, filter]);
+
+  // Toggle the filter panel; when opening, start the draft from the category in the URL
+  const handleToggleFilterPanel = () => {
+    if (!showFilterPanel) {
+      setPendingCategoryId(categoryId ? Number(categoryId) : null);
+    }
+    setShowFilterPanel(prev => !prev);
   };
 
-  // Auto-fetch when page number, category, or sort changes
-  useEffect(() => {
-    loadProducts(currentPage);
-  }, [dispatch, currentPage, categoryId, sort]);
-
-  // Handle applying all filters
+  // Apply the category filter by navigating; URL change resets the page and refetches products
   const handleApplyFilters = () => {
-    setCurrentPage(1);
     setShowFilterPanel(false);
-    loadProducts(1);
-  };
 
-  // Toggle brand selection
-  const toggleBrand = (brandTitle: string) => {
-    setSelectedBrands(prev =>
-      prev.includes(brandTitle)
-        ? prev.filter(b => b !== brandTitle)
-        : [...prev, brandTitle]
+    const currentCategoryId = categoryId ? Number(categoryId) : null;
+    if (pendingCategoryId === currentCategoryId) return;
+
+    const target = categories.find(c => c.id === pendingCategoryId);
+    history.push(
+      target
+        ? `/shop/${genderToSlug(target.gender)}/${slugify(target.title)}/${target.id}`
+        : '/shop'
     );
   };
 
@@ -128,8 +126,11 @@ const ShopPage = () => {
   // Current category for breadcrumb
   const currentCategory = categories.find(c => String(c.id) === String(categoryId));
 
-  // Unique category titles for filter list
-  const uniqueCategoryTitles = [...new Set(categories.map(c => c.title))];
+  // Filter list: every category by id (same title can exist for both genders), sorted by gender then title
+  const filterCategories = [...categories].sort((a, b) =>
+    genderLabel(a.gender).localeCompare(genderLabel(b.gender), 'tr') ||
+    a.title.localeCompare(b.title, 'tr')
+  );
 
   // Generate page numbers to display
   const getPageNumbers = () => {
@@ -240,7 +241,7 @@ const ShopPage = () => {
               <option value="rating:desc">Rating: High to Low</option>
             </select>
             <button
-              onClick={() => setShowFilterPanel(prev => !prev)}
+              onClick={handleToggleFilterPanel}
               className={`px-6 py-2 text-sm font-bold transition-all ${
                 showFilterPanel
                   ? 'bg-[#252B42] text-white'
@@ -255,156 +256,48 @@ const ShopPage = () => {
         {/* ======================== FILTER PANEL (Expandable) ======================== */}
         {showFilterPanel && (
           <div className="mt-4 border border-[#EBEBEB] rounded-lg bg-white shadow-lg p-6 animate-[slideDown_0.2s_ease-out]">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-
-              {/* ---- Filter By Category ---- */}
-              <div>
-                <h4 className="text-[#252B42] font-bold text-sm mb-4">Filter By Category</h4>
-                <div className="flex flex-col gap-3">
-                  {uniqueCategoryTitles.map((title) => (
-                    <label
-                      key={title}
-                      className="flex items-center gap-3 cursor-pointer group"
-                      onClick={() => setSelectedCategory(prev => prev === title ? null : title)}
-                    >
-                      <div
-                        className={`w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                          selectedCategory === title ? 'border-[#23A6F0]' : 'border-[#BDBDBD] group-hover:border-[#23A6F0]'
-                        }`}
-                      >
-                        {selectedCategory === title && (
-                          <div className="w-2.5 h-2.5 rounded-full bg-[#23A6F0]"></div>
-                        )}
-                      </div>
-                      <span
-                        className={`text-sm transition-colors ${
-                          selectedCategory === title ? 'text-[#252B42] font-bold' : 'text-[#737373] group-hover:text-[#252B42]'
-                        }`}
-                      >
-                        {title}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* ---- Filter By Brand ---- */}
-              <div>
-                <h4 className="text-[#252B42] font-bold text-sm mb-4">Filter By Brand</h4>
-                <div className="flex flex-col gap-3">
-                  {uniqueCategoryTitles.map((title) => (
-                    <label
-                      key={title}
-                      className="flex items-center gap-3 cursor-pointer group"
-                      onClick={() => toggleBrand(title)}
-                    >
-                      <div
-                        className={`w-[18px] h-[18px] rounded-[3px] border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                          selectedBrands.includes(title)
-                            ? 'border-[#23A6F0] bg-[#23A6F0]'
-                            : 'border-[#BDBDBD] group-hover:border-[#23A6F0]'
-                        }`}
-                      >
-                        {selectedBrands.includes(title) && (
-                          <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-                            <path d="M1 4L3.5 6.5L9 1" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
-                        )}
-                      </div>
-                      <span
-                        className={`text-sm transition-colors ${
-                          selectedBrands.includes(title) ? 'text-[#252B42] font-bold' : 'text-[#737373] group-hover:text-[#252B42]'
-                        }`}
-                      >
-                        {title}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* ---- Filter By Color ---- */}
-              <div>
-                <h4 className="text-[#252B42] font-bold text-sm mb-4">Filter By Color</h4>
-                <div className="flex flex-col gap-3">
-                  {FILTER_COLORS.map((color) => (
-                    <label
-                      key={color.name}
-                      className="flex items-center gap-3 cursor-pointer group"
-                      onClick={() => setSelectedColor(prev => prev === color.name ? null : color.name)}
-                    >
-                      <div
-                        className={`w-[18px] h-[18px] rounded-full flex-shrink-0 transition-all ${
-                          selectedColor === color.name ? 'ring-2 ring-offset-2 ring-[#23A6F0]' : ''
-                        }`}
-                        style={{ backgroundColor: color.hex }}
-                      ></div>
-                      <span
-                        className={`text-sm transition-colors ${
-                          selectedColor === color.name ? 'text-[#252B42] font-bold' : 'text-[#737373] group-hover:text-[#252B42]'
-                        }`}
-                      >
-                        {color.name}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* ---- Filter By Price ---- */}
-              <div>
-                <h4 className="text-[#252B42] font-bold text-sm mb-4">Filter By Price</h4>
-                <div className="flex flex-col gap-4">
-                  {/* Range Slider */}
-                  <input
-                    type="range"
-                    min={0}
-                    max={2000}
-                    step={10}
-                    value={priceRange}
-                    onChange={(e) => {
-                      const val = Number(e.target.value);
-                      setPriceRange(val);
-                      setPriceMax(val);
-                    }}
-                    className="w-full h-[6px] appearance-none rounded-full bg-[#BDBDBD] outline-none cursor-pointer accent-[#23A6F0]
-                      [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4
-                      [&::-webkit-slider-thumb]:bg-[#23A6F0] [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer
-                      [&::-webkit-slider-thumb]:shadow-[0_0_0_3px_rgba(35,166,240,0.2)]"
-                  />
-                  {/* Min / Max Inputs */}
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="number"
-                      value={priceMin}
-                      onChange={(e) => setPriceMin(Number(e.target.value))}
-                      className="w-full border border-[#EBEBEB] rounded px-3 py-2 text-sm text-[#252B42] outline-none focus:border-[#23A6F0]"
-                      placeholder="0"
-                      min={0}
-                    />
-                    <input
-                      type="number"
-                      value={priceMax}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        setPriceMax(val);
-                        setPriceRange(val);
-                      }}
-                      className="w-full border border-[#EBEBEB] rounded px-3 py-2 text-sm text-[#252B42] outline-none focus:border-[#23A6F0]"
-                      placeholder="1000"
-                      min={0}
-                    />
-                  </div>
-                  {/* Apply Filter Button */}
-                  <button
-                    onClick={handleApplyFilters}
-                    className="w-full bg-[#23A6F0] text-white py-2.5 rounded text-sm font-bold hover:bg-[#1a8cd1] transition-all"
+            {/* ---- Filter By Category ---- */}
+            <h4 className="text-[#252B42] font-bold text-sm mb-4">Filter By Category</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-3">
+              {/* null = Tümü (kategori filtresi yok) */}
+              {[null, ...filterCategories].map((cat) => {
+                const id = cat ? cat.id : null;
+                const isSelected = pendingCategoryId === id;
+                return (
+                  <label
+                    key={id ?? 'all'}
+                    className="flex items-center gap-3 cursor-pointer group"
+                    onClick={() => setPendingCategoryId(id)}
                   >
-                    Filter
-                  </button>
-                </div>
-              </div>
+                    <div
+                      className={`w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
+                        isSelected ? 'border-[#23A6F0]' : 'border-[#BDBDBD] group-hover:border-[#23A6F0]'
+                      }`}
+                    >
+                      {isSelected && (
+                        <div className="w-2.5 h-2.5 rounded-full bg-[#23A6F0]"></div>
+                      )}
+                    </div>
+                    <span
+                      className={`text-sm transition-colors ${
+                        isSelected ? 'text-[#252B42] font-bold' : 'text-[#737373] group-hover:text-[#252B42]'
+                      }`}
+                    >
+                      {cat ? `${genderLabel(cat.gender)} / ${cat.title}` : 'Tümü'}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
 
+            {/* Apply Filter Button */}
+            <div className="flex justify-end mt-6">
+              <button
+                onClick={handleApplyFilters}
+                className="px-8 bg-[#23A6F0] text-white py-2.5 rounded text-sm font-bold hover:bg-[#1a8cd1] transition-all"
+              >
+                Filter
+              </button>
             </div>
           </div>
         )}
