@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Link, Redirect } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import type { FieldError, SubmitHandler } from 'react-hook-form';
@@ -91,37 +91,46 @@ const CreateOrderPage = () => {
   const addressForm = useForm<AddressFormValues>();
   const cardForm = useForm<CardFormValues>();
 
-  const fetchAddresses = async () => {
-    setAddressLoading(true);
-    try {
-      const res = await getAddresses();
-      // Backend her zaman dizi döndürüyor; Object.values kısmı hiç çalışmıyor (bilinen ölü kod).
-      // Davranışı korumak için silmek yerine tipini veriyoruz.
-      const data = Array.isArray(res) ? res : Object.values<Address>(res);
-      setAddresses(data);
-      if (!selectedAddressId && data.length > 0) {
-        setSelectedAddressId(data[0].id);
-        dispatch(setAddress(data[0]));
-      }
-    } catch (err) { console.error(err); }
-    finally { setAddressLoading(false); }
+  // Not: setAddressLoading(true) / setCardLoading(true) burada değil, bu fonksiyonları yeniden çağıran
+  // handler'larda. İlk yüklemede değer zaten true. setState'ler yalnızca .then/.catch/.finally içinde:
+  // effect'ten çağrıldıklarında "effect içinde senkron setState" (react-hooks/set-state-in-effect) olmasın.
+  const fetchAddresses = () => {
+    getAddresses()
+      .then((res) => {
+        // Backend her zaman dizi döndürüyor; Object.values kısmı hiç çalışmıyor (bilinen ölü kod).
+        // Davranışı korumak için silmek yerine tipini veriyoruz.
+        const data = Array.isArray(res) ? res : Object.values<Address>(res);
+        setAddresses(data);
+        if (!selectedAddressId && data.length > 0) {
+          setSelectedAddressId(data[0].id);
+          dispatch(setAddress(data[0]));
+        }
+      })
+      .catch((err) => { console.error(err); })
+      .finally(() => { setAddressLoading(false); });
   };
 
-  const fetchCards = async () => {
-    setCardLoading(true);
-    try {
-      const res = await getCards();
-      const data = Array.isArray(res) ? res : Object.values<Card>(res); // aynı ölü kod (yukarıya bakın)
-      setCards(data);
-      if (!selectedCardId && data.length > 0) { setSelectedCardId(data[0].id); dispatch(setPayment(data[0])); }
-    } catch (err) { console.error(err); }
-    finally { setCardLoading(false); }
+  const fetchCards = () => {
+    getCards()
+      .then((res) => {
+        const data = Array.isArray(res) ? res : Object.values<Card>(res); // aynı ölü kod (yukarıya bakın)
+        setCards(data);
+        if (!selectedCardId && data.length > 0) { setSelectedCardId(data[0].id); dispatch(setPayment(data[0])); }
+      })
+      .catch((err) => { console.error(err); })
+      .finally(() => { setCardLoading(false); });
   };
+
+  // useEffectEvent: effect yalnızca isLoggedIn değişince çalışsın, ama o anki (en güncel) fonksiyonları çağırsın.
+  // (useCallback'e alıp bağımlılık yapmak, seçim her değiştiğinde adres/kartları yeniden çekerdi.)
+  const loadInitialData = useEffectEvent(() => {
+    fetchAddresses();
+    fetchCards();
+  });
 
   useEffect(() => {
     if (isLoggedIn) {
-      fetchAddresses();
-      fetchCards();
+      loadInitialData();
     }
   }, [isLoggedIn]);
 
@@ -152,7 +161,7 @@ const CreateOrderPage = () => {
 
   const handleDeleteAddress = async (id: number) => {
     if (!window.confirm('Bu adresi silmek istediğinize emin misiniz?')) return;
-    try { await deleteAddress(id); toast.success('Adres silindi'); if (selectedAddressId === id) { setSelectedAddressId(null); dispatch(setAddress({})); } fetchAddresses(); }
+    try { await deleteAddress(id); toast.success('Adres silindi'); if (selectedAddressId === id) { setSelectedAddressId(null); dispatch(setAddress({})); } setAddressLoading(true); fetchAddresses(); }
     catch { toast.error('Adres silinemedi'); }
   };
 
@@ -167,7 +176,7 @@ const CreateOrderPage = () => {
     try {
       if (editingAddress) { await updateAddress({ id: editingAddress.id, ...data }); toast.success('Adres güncellendi'); }
       else { await createAddress(data); toast.success('Adres eklendi'); }
-      setShowAddressForm(false); setEditingAddress(null); addressForm.reset(); fetchAddresses();
+      setShowAddressForm(false); setEditingAddress(null); addressForm.reset(); setAddressLoading(true); fetchAddresses();
     } catch (err) { toast.error((isAxiosError<ApiErrorBody>(err) && err.response?.data?.message) || 'İşlem başarısız'); }
     finally { setAddressSubmitting(false); }
   };
@@ -186,7 +195,7 @@ const CreateOrderPage = () => {
 
   const handleDeleteCard = async (id: number) => {
     if (!window.confirm('Bu kartı silmek istediğinize emin misiniz?')) return;
-    try { await deleteCard(id); toast.success('Kart silindi'); if (selectedCardId === id) { setSelectedCardId(null); dispatch(setPayment({})); } fetchCards(); }
+    try { await deleteCard(id); toast.success('Kart silindi'); if (selectedCardId === id) { setSelectedCardId(null); dispatch(setPayment({})); } setCardLoading(true); fetchCards(); }
     catch { toast.error('Kart silinemedi'); }
   };
 
@@ -202,7 +211,7 @@ const CreateOrderPage = () => {
     try {
       if (editingCard) { await updateCard({ id: editingCard.id, ...payload }); toast.success('Kart güncellendi'); }
       else { await createCard(payload); toast.success('Kart eklendi'); }
-      setShowCardForm(false); setEditingCard(null); cardForm.reset(); fetchCards();
+      setShowCardForm(false); setEditingCard(null); cardForm.reset(); setCardLoading(true); fetchCards();
     } catch (err) { toast.error((isAxiosError<ApiErrorBody>(err) && err.response?.data?.message) || 'İşlem başarısız'); }
     finally { setCardSubmitting(false); }
   };
