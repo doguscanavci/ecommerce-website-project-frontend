@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    // Hangi JavaScript sürümünü ve tarayıcı API'lerini (DOM) tanıyacağı
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+
+    // Modül çözümleme: Vite gibi bir "bundler" kullandığımızı söylüyoruz
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+
+    // JSX'i React 17+ usulüyle işle (her dosyada `import React` gerekmez)
+    "jsx": "react-jsx",
+
+    // JS ve TS dosyaları bir arada yaşayabilsin; henüz çevrilmemiş JS dosyalarını kontrol etme
+    "allowJs": true,
+    "checkJs": false,
+
+    // En sıkı tip kontrolü (null kontrolü, örtük any yasağı vb.)
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+
+    // Her dosya tek başına derlenebilir olmalı (Vite dosyaları tek tek çevirir)
+    "isolatedModules": true,
+    // node_modules içindeki .d.ts dosyalarını kontrol etme (hız + başkasının hatalarını görmeme)
+    "skipLibCheck": true,
+
+    // Çıktı dosyası üretme; dönüştürme işini Vite yapıyor, tsc sadece kontrol ediyor
+    "noEmit": true
+  },
+  "include": ["src"]
+}
