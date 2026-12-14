@@ -4,8 +4,9 @@ import type { FieldError, SubmitHandler } from 'react-hook-form';
 import { useHistory, Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { isAxiosError } from 'axios';
-import api from '../api/axiosInstance';
-import type { ApiErrorBody, MessageResponse, Role, SignupPayload, StorePayload } from '../types/api';
+import { getRoles } from '../api/roleService';
+import { signup } from '../api/authService';
+import type { ApiErrorBody, Role, SignupPayload, StorePayload } from '../types/api';
 
 interface SignUpFormValues {
   name: string;
@@ -50,11 +51,11 @@ const SignUpPage = () => {
 
   // Fetch roles on mount
   useEffect(() => {
-    api.get<Role[]>('/roles')
-      .then((res) => {
-        setRoles(res.data);
+    getRoles()
+      .then((data) => {
+        setRoles(data);
         // Set default role_id to Customer (Müşteri)
-        const customerRole = res.data.find(
+        const customerRole = data.find(
           (role) => role.code === 'customer'
         );
         if (customerRole) {
@@ -93,7 +94,7 @@ const SignUpPage = () => {
     }
 
     try {
-      await api.post<MessageResponse>('/signup', payload);
+      await signup(payload);
       alert('You need to click link in email to activate your account!');
       history.goBack();
     } catch (err) {
