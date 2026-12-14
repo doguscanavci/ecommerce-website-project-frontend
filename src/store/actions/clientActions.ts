@@ -1,9 +1,8 @@
 import { login, verifyToken as verifyTokenService } from '../../api/authService';
-import { getRoles as getRolesService } from '../../api/roleService';
 import api from '../../api/axiosInstance';
 import { setCart } from './shoppingCartActions';
 import { clearToken, readToken, writeToken } from '../tokenStorage';
-import type { Address, Card, Role } from '../../types/api';
+import type { Address, Card } from '../../types/api';
 import type { User } from '../../types/store';
 import type { AppThunk } from '../store';
 
@@ -11,9 +10,6 @@ import type { AppThunk } from '../store';
 // `as const`: type alanı genel `string` değil, tam olarak o metin olsun (discriminated union için gerekli)
 // setUser Partial<User> alır: çıkışta `{}` gönderiliyor
 export const setUser = (user: Partial<User>) => ({ type: 'SET_USER' as const, payload: user });
-export const setRoles = (roles: Role[]) => ({ type: 'SET_ROLES' as const, payload: roles });
-export const setTheme = (theme: string) => ({ type: 'SET_THEME' as const, payload: theme });
-export const setLanguage = (language: string) => ({ type: 'SET_LANGUAGE' as const, payload: language });
 export const setAddressList = (addressList: Address[]) => ({ type: 'SET_ADDRESS_LIST' as const, payload: addressList });
 export const setCreditCards = (creditCards: Card[]) => ({ type: 'SET_CREDIT_CARDS' as const, payload: creditCards });
 // Uygulama açılışındaki token kontrolü bitti (token yok, başarılı veya hatalı). Değer hiç false'a dönmediği için payload yok.
@@ -22,25 +18,9 @@ export const setAuthChecked = () => ({ type: 'SET_AUTH_CHECKED' as const });
 /** Bu dosyadaki tüm düz action'ların birleşimi (union) */
 export type ClientAction =
   | ReturnType<typeof setUser>
-  | ReturnType<typeof setRoles>
-  | ReturnType<typeof setTheme>
-  | ReturnType<typeof setLanguage>
   | ReturnType<typeof setAddressList>
   | ReturnType<typeof setCreditCards>
   | ReturnType<typeof setAuthChecked>;
-
-// ======================== THUNK: FETCH ROLES ONLY IF NOT ALREADY FETCHED ======================== //
-export const fetchRoles = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
-  const { client } = getState();
-  if (client.roles.length > 0) return;
-
-  try {
-    const data = await getRolesService();
-    dispatch(setRoles(data));
-  } catch (err) {
-    console.error('Failed to fetch roles:', err);
-  }
-};
 
 // ======================== THUNK: LOGIN USER ======================== //
 export const loginUser = (
