@@ -507,7 +507,7 @@ const CreateOrderPage = () => {
                           <input type="radio" checked readOnly className="accent-[#23A6F0] w-4 h-4" />
                           <span className="font-semibold text-[#333333]">Tek Çekim</span>
                         </div>
-                        <span className="text-right font-bold text-[#333333]">{grandTotal.toFixed(2)} TL</span>
+                        <span className="text-right font-bold text-[#333333]">${grandTotal.toFixed(2)}</span>
                       </div>
                     </div>
                   </div>
@@ -573,22 +573,22 @@ const CreateOrderPage = () => {
                 <div className="flex flex-col gap-3 text-sm">
                   <div className="flex justify-between text-[#737373]">
                     <span>Ürünün Toplamı</span>
-                    <span className="text-[#333333] font-bold">{totalPrice.toFixed(2)} TL</span>
+                    <span className="text-[#333333] font-bold">${totalPrice.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-[#737373]">
                     <span>Kargo Toplam</span>
-                    <span className="text-[#333333] font-bold">{shippingCost.toFixed(2)} TL</span>
+                    <span className="text-[#333333] font-bold">${shippingCost.toFixed(2)}</span>
                   </div>
                   {shippingDiscount > 0 && (
                     <div className="flex justify-between text-[#737373]">
-                      <span className="w-2/3">150 TL ve Üzeri Kargo Bedava (Satıcı Karşılar)</span>
-                      <span className="text-[#23A6F0] font-bold">-{shippingDiscount.toFixed(2)} TL</span>
+                      <span className="w-2/3">$150 ve Üzeri Kargo Bedava (Satıcı Karşılar)</span>
+                      <span className="text-[#23A6F0] font-bold">-${shippingDiscount.toFixed(2)}</span>
                     </div>
                   )}
                   <hr className="border-[#EBEBEB] my-2" />
                   <div className="flex justify-between">
                     <span className="text-[#333333] font-bold text-base">Toplam</span>
-                    <span className="text-[#23A6F0] font-bold text-lg">{grandTotal.toFixed(2)} TL</span>
+                    <span className="text-[#23A6F0] font-bold text-lg">${grandTotal.toFixed(2)}</span>
                   </div>
                 </div>
 

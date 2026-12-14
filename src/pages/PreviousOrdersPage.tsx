@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Redirect } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Package, ShoppingBag } from 'lucide-react';
-import api from '../api/axiosInstance';
+import { getOrders } from '../api/orderService';
 import { useAppSelector } from '../store/hooks';
 import type { Order } from '../types/api';
 
@@ -32,12 +32,11 @@ const PreviousOrdersPage = () => {
   useEffect(() => {
     if (!isLoggedIn) return;
     let ignore = false;
-    api
-      .get<Order[]>('/order')
+    getOrders()
       .then((res) => {
         // Backend her zaman dizi döndürüyor; Object.values kısmı hiç çalışmıyor (bilinen ölü kod).
         // Davranışı korumak için silmek yerine tipini veriyoruz.
-        const data = Array.isArray(res.data) ? res.data : Object.values<Order>(res.data);
+        const data = Array.isArray(res) ? res : Object.values<Order>(res);
         if (!ignore) setOrders(data);
       })
       .catch((err) => {
