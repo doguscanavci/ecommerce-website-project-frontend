@@ -4,6 +4,7 @@ import type { FieldError, SubmitHandler } from 'react-hook-form';
 import { useHistory, Link } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { isAxiosError } from 'axios';
+import { toast } from 'react-toastify';
 import { getRoles } from '../api/roleService';
 import { signup } from '../api/authService';
 import type { ApiErrorBody, Role, SignupPayload, StorePayload } from '../types/api';
@@ -95,7 +96,7 @@ const SignUpPage = () => {
 
     try {
       await signup(payload);
-      alert('You need to click link in email to activate your account!');
+      toast.success('Your account has been created. You can now log in.');
       history.goBack();
     } catch (err) {
       // err tipi unknown. isAxiosError bir type guard: true ise err'in AxiosError olduğunu biliriz.
