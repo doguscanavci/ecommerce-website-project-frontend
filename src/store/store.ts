@@ -10,7 +10,11 @@ import type { ClientAction } from './actions/clientActions';
 import type { ProductAction } from './actions/productActions';
 import type { ShoppingCartAction } from './actions/shoppingCartActions';
 
-const logger = createLogger();
+// Logger yalnızca geliştirmede: üretimde her action'ı konsola dökmek hem performansı düşürür hem de
+// state'teki kullanıcı verilerini (token, sepet vb.) tarayıcı konsolunda açığa çıkarır.
+const middlewareEnhancer = import.meta.env.DEV
+  ? applyMiddleware(thunk, createLogger())
+  : applyMiddleware(thunk);
 
 const rootReducer = combineReducers({
   client: clientReducer,
@@ -28,7 +32,7 @@ const rootReducer = combineReducers({
 // Not: sepetin localStorage'dan yüklenmesi burada preloadedState ile DEĞİL, shoppingCartReducer'ın
 // initialState'inde yapılıyor. Sebep yukarıdaki tip sorunuyla aynı: preloadedState tipi `never` hesaplanıyor
 // ve bir nesne verilemiyor (tip zorlaması/any kullanmamak için bu yol seçildi).
-export const store = createStore(rootReducer, undefined, applyMiddleware(thunk, logger));
+export const store = createStore(rootReducer, undefined, middlewareEnhancer);
 
 // Sepet her değiştiğinde localStorage'a yaz. Middleware yerine subscribe: bize "hangi action" değil
 // "sepet değişti mi" lazım. Referans karşılaştırması sayesinde sepet değişmeyen action'larda yazılmaz.
