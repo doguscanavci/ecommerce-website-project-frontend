@@ -5,6 +5,7 @@ import { getOrders } from '../api/orderService';
 import { useAppSelector } from '../store/hooks';
 import type { Order } from '../types/api';
 import { formatMaskedCard } from '../utils/card';
+import { logError } from '../utils/logError';
 
 const formatDate = (dateStr: string) => {
   const d = new Date(dateStr);
@@ -35,7 +36,7 @@ const PreviousOrdersPage = () => {
         if (!ignore) setOrders(data);
       })
       .catch((err) => {
-        console.error('Failed to fetch orders:', err);
+        logError('Failed to fetch orders', err);
       })
       .finally(() => {
         if (!ignore) setLoading(false);

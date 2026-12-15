@@ -3,6 +3,7 @@ import { getProducts, getProductById } from '../../api/productService';
 import type { Category, Product, ProductQueryParams } from '../../types/api';
 import type { FetchState } from '../../types/store';
 import type { AppThunk } from '../store';
+import { logError } from '../../utils/logError';
 
 // ======================== BASIC SET ACTIONS ======================== //
 export const setCategories = (categories: Category[]) => ({ type: 'SET_CATEGORIES' as const, payload: categories });
@@ -46,7 +47,7 @@ export const fetchCategories = (): AppThunk<Promise<void>> => async (dispatch, g
     dispatch(setCategoriesFetchState('FETCHED'));
   } catch (error) {
     dispatch(setCategoriesFetchState('FAILED'));
-    console.error('Failed to fetch categories:', error);
+    logError('Failed to fetch categories', error);
   }
 };
 
@@ -61,7 +62,7 @@ export const fetchProducts = (queryParams: ProductQueryParams = {}): AppThunk<Pr
     dispatch(setFetchState('FETCHED'));
   } catch (error) {
     dispatch(setFetchState('FAILED'));
-    console.error('Failed to fetch products:', error);
+    logError('Failed to fetch products', error);
   }
 };
 
@@ -75,6 +76,6 @@ export const fetchProductDetail = (productId: number | string): AppThunk<Promise
     dispatch(setDetailFetchState('FETCHED'));
   } catch (error) {
     dispatch(setDetailFetchState('FAILED'));
-    console.error(`Failed to fetch product detail for ID ${productId}:`, error);
+    logError(`Failed to fetch product detail for ID ${productId}`, error);
   }
 };
