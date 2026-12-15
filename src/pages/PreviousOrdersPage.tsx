@@ -4,12 +4,7 @@ import { ChevronDown, ChevronUp, Package, ShoppingBag } from 'lucide-react';
 import { getOrders } from '../api/orderService';
 import { useAppSelector } from '../store/hooks';
 import type { Order } from '../types/api';
-
-const maskCardNo = (cardNo: string) => {
-  const str = String(cardNo);
-  if (str.length < 8) return str;
-  return str.slice(0, 4) + ' **** **** ' + str.slice(-4);
-};
+import { formatMaskedCard } from '../utils/card';
 
 const formatDate = (dateStr: string) => {
   const d = new Date(dateStr);
@@ -146,7 +141,7 @@ const PreviousOrdersPage = () => {
                     </div>
                     <div className="col-span-3">
                       <span className="md:hidden text-[#737373] text-xs font-bold">Kart: </span>
-                      <span className="text-[#737373] text-sm">{maskCardNo(order.card_no)}</span>
+                      <span className="text-[#737373] text-sm">{formatMaskedCard(order)}</span>
                     </div>
                     <div className="col-span-1 flex justify-end">
                       {isExpanded ? <ChevronUp size={20} className="text-[#23A6F0]" /> : <ChevronDown size={20} className="text-[#737373]" />}
@@ -169,7 +164,7 @@ const PreviousOrdersPage = () => {
                         </div>
                         <div>
                           <p className="text-[#737373]">Ödeme</p>
-                          <p className="text-[#252B42] font-bold">{order.card_name} - {maskCardNo(order.card_no)}</p>
+                          <p className="text-[#252B42] font-bold">{order.card_name} - {formatMaskedCard(order)}</p>
                           <p className="text-[#737373] text-xs">{String(order.card_expire_month).padStart(2, '0')}/{order.card_expire_year}</p>
                         </div>
                         <div>

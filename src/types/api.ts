@@ -153,15 +153,18 @@ export interface CardPayload {
   name_on_card: string;
 }
 
-/** CreditCardRequest (PUT) */
-export interface CardUpdatePayload extends CardPayload {
+/** CreditCardRequest (PUT): card_no opsiyonel; yoksa/boşsa backend eski son 4 haneyi korur */
+export interface CardUpdatePayload extends Omit<CardPayload, 'card_no'> {
   id: number;
+  card_no?: string;
 }
 
-/** CreditCardResponse */
+/** CreditCardResponse: backend tam numarayı artık döndürmüyor, yalnızca son 4 hane */
 export interface Card {
   id: number;
-  card_no: string;
+  card_last4?: string;
+  /** @deprecated Eski backend sürümü için; yeni yanıtta yok. Gösterimde card_last4 kullanın. */
+  card_no?: string;
   expire_month: number;
   expire_year: number;
   name_on_card: string;
@@ -177,17 +180,13 @@ export interface OrderProductItemPayload {
 }
 
 /**
- * CreateOrderRequest: Java'da card_no Long, card_ccv Integer. Yine de string gönderiyoruz:
- * Jackson (Spring Boot varsayılanı) metinsel sayıyı ("9792...") Long/Integer'a tam çevirir.
- * Number() ile göndermek 16 haneli numaralarda (ör. 9792 ile başlayan Troy) hassasiyet kaybına yol açıyordu.
- * Not: CVV backend'de Integer olduğu için baştaki sıfır ("012") orada düşer; bu ayrı bir backend işi.
+ * CreateOrderRequest: kayıtlı kart card_id ile gönderilir; numara, isim ve son kullanma tarihini
+ * backend kendi kaydından alır (card_no/card_name/card_expire_* artık gönderilmiyor).
+ * card_ccv string (3-4 hane): baştaki sıfır ("012") korunur, Number()'a çevirmeyin.
  */
 export interface CreateOrderPayload {
   address_id: number;
-  card_no: string;
-  card_name: string;
-  card_expire_month: number;
-  card_expire_year: number;
+  card_id: number;
   card_ccv: string;
   price: number;
   products: OrderProductItemPayload[];
@@ -203,11 +202,13 @@ export interface OrderProduct {
   images: ProductImage[];
 }
 
-/** OrderResponse: dikkat, burada card_no string */
+/** OrderResponse: tam numara yok, yalnızca card_last4 */
 export interface Order {
   id: number;
-  order_date: string; // LocalDateTime -> ISO tarih metni
-  card_no: string;
+  order_date: string; // ISO-8601 UTC, 'Z' ile biter (Instant)
+  card_last4?: string;
+  /** @deprecated Eski backend sürümü için; yeni yanıtta yok. Gösterimde card_last4 kullanın. */
+  card_no?: string;
   card_name: string;
   card_expire_month: number;
   card_expire_year: number;
