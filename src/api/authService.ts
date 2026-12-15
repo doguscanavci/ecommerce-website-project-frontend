@@ -24,7 +24,7 @@ export const signup = async (userData: SignupPayload): Promise<MessageResponse> 
 
 /**
  * GET /verify
- * header: Authorization: <token>
+ * header: Authorization: Bearer <token>
  * returns: AuthResponse
  */
 export const verifyToken = async (): Promise<AuthResponse> => {

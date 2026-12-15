@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { login, verifyToken as verifyTokenService } from '../../api/authService';
 import api from '../../api/axiosInstance';
 import { setCart } from './shoppingCartActions';
@@ -22,6 +23,11 @@ export type ClientAction =
   | ReturnType<typeof setCreditCards>
   | ReturnType<typeof setAuthChecked>;
 
+// Header'a "Bearer " önekiyle yazılır; depoya ve user.token'a ham token gider (backend ikisini de kabul ediyor)
+const setAuthHeader = (token: string) => {
+  api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+};
+
 // ======================== THUNK: LOGIN USER ======================== //
 export const loginUser = (
   email: string,
@@ -36,7 +42,7 @@ export const loginUser = (
   dispatch(setUser(user));
 
   // Set token on axios instance for future requests
-  api.defaults.headers.common['Authorization'] = token;
+  setAuthHeader(token);
 
   // Remember me: localStorage (tarayıcı kapanınca da kalır); değilse sessionStorage (F5'te kalır, sekme kapanınca gider).
   // Önce ikisini de temizle: son giriş belirler (işaretsiz girişte eski kalıcı token geride kalmasın).
@@ -56,15 +62,17 @@ export const verifyToken = (): AppThunk<Promise<void>> => async (dispatch) => {
   const { token, persistence } = found;
 
   try {
-    api.defaults.headers.common['Authorization'] = token;
+    setAuthHeader(token);
     const userData = await verifyTokenService();
     const newToken = userData.token || token;
     dispatch(setUser({ ...userData, token: newToken }));
-    api.defaults.headers.common['Authorization'] = newToken;
+    setAuthHeader(newToken);
     // Yenilenen token'ı bulunduğu depoya geri yaz (diğer depoya dokunma)
     writeToken(newToken, persistence);
-  } catch {
-    clearToken();
+  } catch (err) {
+    // Yalnızca 401 (geçersiz/süresi dolmuş token) depodaki token'ı siler. Ağ hatası, timeout ve 5xx'te
+    // (ör. sunucu uyanırken 502/503) token kalır: kullanıcı bu açılışta giriş yapmamış görünür, yenilemede tekrar denenir.
+    if (isAxiosError(err) && err.response?.status === 401) clearToken();
     delete api.defaults.headers.common['Authorization'];
   } finally {
     // setUser'dan SONRA: "kontrol bitti ama user boş" ara durumu oluşmasın (sayfalar yanlışlıkla /login'e atmasın)

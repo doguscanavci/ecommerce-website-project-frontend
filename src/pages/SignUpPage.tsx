@@ -8,6 +8,7 @@ import { toast } from 'react-toastify';
 import { getRoles } from '../api/roleService';
 import { signup } from '../api/authService';
 import type { ApiErrorBody, Role, SignupPayload, StorePayload } from '../types/api';
+import { logError } from '../utils/logError';
 
 interface SignUpFormValues {
   name: string;
@@ -64,7 +65,7 @@ const SignUpPage = () => {
         }
       })
       .catch((err) => {
-        console.error('Failed to fetch roles:', err);
+        logError('Failed to fetch roles', err);
       });
   }, [setValue]);
 

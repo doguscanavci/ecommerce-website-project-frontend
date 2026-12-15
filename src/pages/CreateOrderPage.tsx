@@ -12,6 +12,7 @@ import { getAddresses, createAddress, updateAddress, deleteAddress } from '../ap
 import { getCards, createCard, updateCard, deleteCard } from '../api/cardService';
 import { createOrder } from '../api/orderService';
 import { formatMaskedCard, getCardLast4 } from '../utils/card';
+import { logError } from '../utils/logError';
 
 const CITIES = [
   'Adana','Adıyaman','Afyonkarahisar','Ağrı','Amasya','Ankara','Antalya','Artvin',
@@ -112,7 +113,7 @@ const CreateOrderPage = () => {
           dispatch(setAddress(data[0]));
         }
       })
-      .catch((err) => { console.error(err); })
+      .catch((err) => { logError('Failed to fetch addresses', err); })
       .finally(() => { setAddressLoading(false); });
   };
 
@@ -123,7 +124,7 @@ const CreateOrderPage = () => {
         setCards(data);
         if (!selectedCardId && data.length > 0) { setSelectedCardId(data[0].id); dispatch(setPayment(toPaymentCard(data[0]))); }
       })
-      .catch((err) => { console.error(err); })
+      .catch((err) => { logError('Failed to fetch cards', err); })
       .finally(() => { setCardLoading(false); });
   };
 
