@@ -11,6 +11,7 @@ import type { Address, ApiErrorBody, Card } from '../types/api';
 import { getAddresses, createAddress, updateAddress, deleteAddress } from '../api/addressService';
 import { getCards, createCard, updateCard, deleteCard } from '../api/cardService';
 import { createOrder } from '../api/orderService';
+import { formatMaskedCard, getCardLast4 } from '../utils/card';
 
 const CITIES = [
   'Adana','Adıyaman','Afyonkarahisar','Ağrı','Amasya','Ankara','Antalya','Artvin',
@@ -44,10 +45,14 @@ interface CardFormValues {
   expire_year: string | number;
 }
 
-const maskCardNo = (cardNo: string) => {
-  if (!cardNo || cardNo.length < 8) return cardNo;
-  return cardNo.slice(0, 4) + ' **** **** ' + cardNo.slice(-4);
-};
+// Redux'a giden kart: tam numara (eski backend card_no gönderse bile) store'a ve redux-logger'a düşmesin
+const toPaymentCard = (card: Card): Partial<Card> => ({
+  id: card.id,
+  card_last4: getCardLast4(card),
+  expire_month: card.expire_month,
+  expire_year: card.expire_year,
+  name_on_card: card.name_on_card,
+});
 
 const CreateOrderPage = () => {
   const dispatch = useAppDispatch();
@@ -86,6 +91,7 @@ const CreateOrderPage = () => {
   const [editingCard, setEditingCard] = useState<Card | null>(null);
   const [cardSubmitting, setCardSubmitting] = useState(false);
   const [selectedCardId, setSelectedCardId] = useState<number | null>(selectedPaymentData?.id || null);
+  // CVV yalnızca bu bileşenin yerel state'inde: Redux/localStorage'a yazılmaz
   const [ccv, setCcv] = useState('');
 
   const addressForm = useForm<AddressFormValues>();
@@ -115,7 +121,7 @@ const CreateOrderPage = () => {
       .then((res) => {
         const data = Array.isArray(res) ? res : Object.values<Card>(res); // aynı ölü kod (yukarıya bakın)
         setCards(data);
-        if (!selectedCardId && data.length > 0) { setSelectedCardId(data[0].id); dispatch(setPayment(data[0])); }
+        if (!selectedCardId && data.length > 0) { setSelectedCardId(data[0].id); dispatch(setPayment(toPaymentCard(data[0]))); }
       })
       .catch((err) => { console.error(err); })
       .finally(() => { setCardLoading(false); });
@@ -182,11 +188,17 @@ const CreateOrderPage = () => {
   };
 
   {/* ======================== CARD ======================== */}
-  const handleSelectCard = (card: Card) => { setSelectedCardId(card.id); dispatch(setPayment(card)); };
+  const handleSelectCard = (card: Card) => {
+    // Kartın içindeki inputlara tıklamak da buraya gelir: yalnızca seçim gerçekten değişince temizle
+    if (card.id !== selectedCardId) setCcv('');
+    setSelectedCardId(card.id);
+    dispatch(setPayment(toPaymentCard(card)));
+  };
 
   const handleEditCard = (card: Card) => {
     setEditingCard(card);
-    cardForm.setValue('card_no', card.card_no);
+    // Tam numara backend'den gelmiyor: alan boş açılır; boş bırakılırsa mevcut numara korunur
+    cardForm.setValue('card_no', '');
     cardForm.setValue('expire_month', card.expire_month);
     cardForm.setValue('expire_year', card.expire_year);
     cardForm.setValue('name_on_card', card.name_on_card);
@@ -195,7 +207,7 @@ const CreateOrderPage = () => {
 
   const handleDeleteCard = async (id: number) => {
     if (!window.confirm('Bu kartı silmek istediğinize emin misiniz?')) return;
-    try { await deleteCard(id); toast.success('Kart silindi'); if (selectedCardId === id) { setSelectedCardId(null); dispatch(setPayment({})); } setCardLoading(true); fetchCards(); }
+    try { await deleteCard(id); toast.success('Kart silindi'); if (selectedCardId === id) { setSelectedCardId(null); setCcv(''); dispatch(setPayment({})); } setCardLoading(true); fetchCards(); }
     catch { toast.error('Kart silinemedi'); }
   };
 
@@ -207,10 +219,12 @@ const CreateOrderPage = () => {
 
   const onCardSubmit: SubmitHandler<CardFormValues> = async (data) => {
     setCardSubmitting(true);
-    const payload = { ...data, expire_month: Number(data.expire_month), expire_year: Number(data.expire_year) };
+    const { card_no: newCardNo, ...rest } = data;
+    const payload = { ...rest, expire_month: Number(rest.expire_month), expire_year: Number(rest.expire_year) };
     try {
-      if (editingCard) { await updateCard({ id: editingCard.id, ...payload }); toast.success('Kart güncellendi'); }
-      else { await createCard(payload); toast.success('Kart eklendi'); }
+      // Düzenlemede numara opsiyonel: boşsa card_no hiç gönderilmez (backend eski son 4 haneyi korur)
+      if (editingCard) { await updateCard({ id: editingCard.id, ...payload, ...(newCardNo ? { card_no: newCardNo } : {}) }); toast.success('Kart güncellendi'); }
+      else { await createCard({ ...payload, card_no: newCardNo }); toast.success('Kart eklendi'); }
       setShowCardForm(false); setEditingCard(null); cardForm.reset(); setCardLoading(true); fetchCards();
     } catch (err) { toast.error((isAxiosError<ApiErrorBody>(err) && err.response?.data?.message) || 'İşlem başarısız'); }
     finally { setCardSubmitting(false); }
@@ -223,13 +237,8 @@ const CreateOrderPage = () => {
       toast.error('Adres ve kart seçimi yapınız');
       return;
     }
-    // Kayıtlı numara bozuk/eski olabilir; backend sipariş tarafında doğrulamıyor
-    if (!/^\d{16}$/.test(selectedCard.card_no)) {
-      toast.error('Kart numarası geçersiz, lütfen kartı düzenleyin');
-      return;
-    }
-    if (!/^\d{3}$/.test(ccv)) {
-      toast.error('CVV giriniz (3 haneli)');
+    if (!/^\d{3,4}$/.test(ccv)) {
+      toast.error('CVV giriniz (3-4 haneli)');
       return;
     }
     if (!termsAccepted) {
@@ -244,12 +253,9 @@ const CreateOrderPage = () => {
     const orderPayload = {
       address_id: selectedAddressId,
       // order_date gönderilmiyor: CreateOrderRequest'te yok; backend tarihi @PrePersist ile kendisi atıyor
-      // string olarak gönder: Number() 16 haneli numaralarda hassasiyet kaybettiriyordu (bkz. CreateOrderPayload)
-      card_no: selectedCard.card_no,
-      card_name: selectedCard.name_on_card,
-      card_expire_month: selectedCard.expire_month,
-      card_expire_year: selectedCard.expire_year,
-      card_ccv: ccv,
+      // Kayıtlı kart id ile gider; numara/isim/son kullanma tarihini backend kendi kaydından alır
+      card_id: selectedCard.id,
+      card_ccv: ccv, // string: baştaki sıfır korunur
       price: Number(grandTotal.toFixed(2)),
       products: checkedItems.map(item => ({
         product_id: item.product.id,
@@ -265,8 +271,10 @@ const CreateOrderPage = () => {
       dispatch(setCart(cart.filter((item) => !item.checked)));
       dispatch(setAddress({}));
       dispatch(setPayment({}));
+      setCcv('');
       setOrderComplete(true);
     } catch (err) {
+      // Backend'in mesajı (ör. "Kartın son kullanma tarihi geçmiş") varsa aynen gösterilir
       toast.error((isAxiosError<ApiErrorBody>(err) && err.response?.data?.message) || 'Sipariş oluşturulamadı');
     } finally {
       setOrderSubmitting(false);
@@ -430,7 +438,7 @@ const CreateOrderPage = () => {
                           <button onClick={() => { setShowCardForm(false); setEditingCard(null); }} className="text-[#737373]"><X size={18} /></button>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
-                          <div className="col-span-2"><label className="text-[#252B42] font-bold text-xs mb-1 block">Kart Numarası</label><input type="text" maxLength={16} placeholder="1234123412341234" className={inputClass(cardForm.formState.errors.card_no)} {...cardForm.register('card_no', { required: 'Gerekli', pattern: { value: /^\d{16}$/, message: '16 hane' } })} /></div>
+                          <div className="col-span-2"><label className="text-[#252B42] font-bold text-xs mb-1 block">Kart Numarası</label><input type="text" maxLength={16} autoComplete="off" placeholder={editingCard ? `•••• ${getCardLast4(editingCard)} – değiştirmek için yeni numara gir` : '1234123412341234'} className={inputClass(cardForm.formState.errors.card_no)} {...cardForm.register('card_no', { required: editingCard ? false : 'Gerekli', pattern: { value: /^\d{16}$/, message: '16 hane' } })} /></div>
                           <div className="col-span-2"><label className="text-[#252B42] font-bold text-xs mb-1 block">Kart Üzerindeki İsim</label><input type="text" className={inputClass(cardForm.formState.errors.name_on_card)} {...cardForm.register('name_on_card', { required: 'Gerekli' })} /></div>
                           <div><label className="text-[#252B42] font-bold text-xs mb-1 block">Ay</label><select className={inputClass(cardForm.formState.errors.expire_month)} {...cardForm.register('expire_month', { required: 'Gerekli' })}><option value="">Ay</option>{Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{String(i + 1).padStart(2, '0')}</option>)}</select></div>
                           <div><label className="text-[#252B42] font-bold text-xs mb-1 block">Yıl</label><select className={inputClass(cardForm.formState.errors.expire_year)} {...cardForm.register('expire_year', { required: 'Gerekli' })}><option value="">Yıl</option>{Array.from({ length: 15 }, (_, i) => <option key={currentYear + i} value={currentYear + i}>{currentYear + i}</option>)}</select></div>
@@ -467,7 +475,7 @@ const CreateOrderPage = () => {
                                   <button onClick={(e) => { e.stopPropagation(); handleDeleteCard(card.id); }} className="text-[#737373] hover:text-red-500"><Trash2 size={12} /></button>
                                 </div>
                               </div>
-                              <p className="text-[#333333] font-semibold tracking-widest text-sm">{maskCardNo(card.card_no)}</p>
+                              <p className="text-[#333333] font-semibold tracking-widest text-sm">{formatMaskedCard(card)}</p>
                               <p className="text-[#737373] text-xs text-right mt-1">{String(card.expire_month).padStart(2, '0')}/{card.expire_year}</p>
                               
                               {/* CVV Input inside selected card */}
@@ -476,13 +484,15 @@ const CreateOrderPage = () => {
                                   <label className="text-[#333333] font-bold text-xs">CVV</label>
                                   <input
                                     type="text"
-                                    maxLength={3}
+                                    inputMode="numeric"
+                                    autoComplete="off"
+                                    maxLength={4}
                                     placeholder="***"
                                     value={ccv}
                                     onChange={(e) => setCcv(e.target.value.replace(/\D/g, ''))}
                                     className="border border-[#EBEBEB] px-3 py-1.5 w-16 rounded text-center text-sm outline-none focus:border-[#23A6F0]"
                                   />
-                                  <span className="text-[10px] text-gray-400">Kartın arkasındaki 3 hane</span>
+                                  <span className="text-[10px] text-gray-400">Kartın arkasındaki 3-4 hane</span>
                                 </div>
                               )}
                             </div>
