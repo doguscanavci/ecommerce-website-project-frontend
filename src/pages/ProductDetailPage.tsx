@@ -44,10 +44,9 @@ const ProductDetailPage = () => {
   }, [dispatch, productId]);
 
   const handleAddToCart = () => {
-    if (currentProduct) {
-      dispatch(addToCart(currentProduct));
-      dispatch(setCartOpen(true));
-    }
+    if (!currentProduct || currentProduct.stock <= 0) return; // stokta yoksa sepete eklenmez
+    dispatch(addToCart(currentProduct));
+    dispatch(setCartOpen(true));
   };
 
   if (detailFetchState === 'FETCHING' || !currentProduct) {
@@ -191,7 +190,8 @@ const ProductDetailPage = () => {
               <div className="flex items-center gap-3 mt-6">
                 <button
                   onClick={handleAddToCart}
-                  className="bg-[#23A6F0] text-white px-8 py-3 rounded-[5px] font-bold text-sm hover:bg-[#1a8cd1] transition-all"
+                  disabled={currentProduct.stock <= 0}
+                  className="bg-[#23A6F0] text-white px-8 py-3 rounded-[5px] font-bold text-sm hover:bg-[#1a8cd1] transition-all disabled:bg-[#BDBDBD] disabled:cursor-not-allowed"
                 >
                   Add to Cart
                 </button>
@@ -200,7 +200,8 @@ const ProductDetailPage = () => {
                 </button>
                 <button
                   onClick={handleAddToCart}
-                  className="border border-[#E8E8E8] rounded-full p-3 hover:border-[#23A6F0] transition-all group"
+                  disabled={currentProduct.stock <= 0}
+                  className="border border-[#E8E8E8] rounded-full p-3 hover:border-[#23A6F0] transition-all group disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <ShoppingCart size={18} className="text-[#252B42] group-hover:text-[#23A6F0]" />
                 </button>
