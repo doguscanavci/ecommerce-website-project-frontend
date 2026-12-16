@@ -203,12 +203,16 @@ const ShopPage = () => {
             <span>Views:</span>
             <button
               onClick={() => setViewType('grid')}
+              aria-label="Grid view"
+              aria-pressed={viewType === 'grid'}
               className={`border p-2 ${viewType === 'grid' ? 'border-[#23A6F0] text-[#23A6F0]' : 'border-[#EBEBEB]'} hover:border-[#23A6F0]`}
             >
               ⊞
             </button>
             <button
               onClick={() => setViewType('list')}
+              aria-label="List view"
+              aria-pressed={viewType === 'list'}
               className={`border p-2 ${viewType === 'list' ? 'border-[#23A6F0] text-[#23A6F0]' : 'border-[#EBEBEB]'} hover:border-[#23A6F0]`}
             >
               ☰

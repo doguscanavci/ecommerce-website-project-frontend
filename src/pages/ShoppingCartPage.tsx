@@ -71,6 +71,8 @@ const ShoppingCartPage = () => {
                 <div className="col-span-1 flex items-center justify-center">
                   <button
                     onClick={() => dispatch(toggleItemChecked(item.product.id))}
+                    aria-label="Select item for checkout"
+                    aria-pressed={item.checked}
                     className={`w-6 h-6 rounded border-2 flex items-center justify-center transition-all ${
                       item.checked
                         ? 'bg-[#23A6F0] border-[#23A6F0] text-white'
@@ -104,6 +106,7 @@ const ShoppingCartPage = () => {
                   <button
                     onClick={() => dispatch(updateItemCount(item.product.id, item.count - 1))}
                     disabled={item.count <= 1}
+                    aria-label="Decrease quantity"
                     className="w-8 h-8 flex items-center justify-center border border-[#EBEBEB] rounded text-[#737373] hover:border-[#23A6F0] hover:text-[#23A6F0] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <Minus size={14} />
@@ -113,6 +116,7 @@ const ShoppingCartPage = () => {
                     onClick={() => dispatch(updateItemCount(item.product.id, item.count + 1))}
                     // Eski localStorage öğelerinde stock olmayabilir: o zaman sınır yok
                     disabled={typeof item.product.stock === 'number' && item.count >= item.product.stock}
+                    aria-label="Increase quantity"
                     className="w-8 h-8 flex items-center justify-center border border-[#EBEBEB] rounded text-[#737373] hover:border-[#23A6F0] hover:text-[#23A6F0] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <Plus size={14} />
@@ -128,6 +132,7 @@ const ShoppingCartPage = () => {
                 <div className="col-span-1 flex items-center justify-center">
                   <button
                     onClick={() => dispatch(removeFromCart(item.product.id))}
+                    aria-label="Remove item"
                     className="text-[#BDBDBD] hover:text-red-500 transition-colors"
                   >
                     <Trash2 size={18} />
