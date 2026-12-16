@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Switch, Route } from 'react-router-dom';
 import { useAppDispatch } from './store/hooks';
 import { ToastContainer } from 'react-toastify';
@@ -9,20 +9,22 @@ import Footer from './layout/Footer';
 import PageContent from './layout/PageContent';
 
 import HomePage from './pages/HomePage';
-import ShopPage from './pages/ShopPage';
-import ProductDetailPage from './pages/ProductDetailPage';
-import ShoppingCartPage from './pages/ShoppingCartPage';
-import CreateOrderPage from './pages/CreateOrderPage';
-import ContactPage from './pages/ContactPage';
-import TeamPage from './pages/TeamPage';
-import AboutPage from './pages/AboutPage';
-import PricingPage from './pages/PricingPage';
-import SignUpPage from './pages/SignUpPage';
-import LoginPage from './pages/LoginPage';
-import PreviousOrdersPage from './pages/PreviousOrdersPage';
-import BlogPage from './pages/BlogPage';
 
 import { verifyToken } from './store/actions/clientActions';
+
+// Ana sayfa ilk açılışta gerektiği için statik; diğer sayfalar ziyaret edilince ayrı chunk olarak yüklenir
+const ShopPage = lazy(() => import('./pages/ShopPage'));
+const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage'));
+const ShoppingCartPage = lazy(() => import('./pages/ShoppingCartPage'));
+const CreateOrderPage = lazy(() => import('./pages/CreateOrderPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const TeamPage = lazy(() => import('./pages/TeamPage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const PricingPage = lazy(() => import('./pages/PricingPage'));
+const SignUpPage = lazy(() => import('./pages/SignUpPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const PreviousOrdersPage = lazy(() => import('./pages/PreviousOrdersPage'));
+const BlogPage = lazy(() => import('./pages/BlogPage'));
 
 function App() {
   const dispatch = useAppDispatch();
@@ -35,6 +37,14 @@ function App() {
     <div className="min-h-screen flex flex-col font-['Montserrat']">
      <Header />
       <PageContent>
+        {/* Suspense, Switch'in DIŞINDA: Switch'in doğrudan çocukları Route kalmalı. Header/Footer etkilenmez. */}
+        <Suspense
+          fallback={
+            <div className="flex justify-center items-center min-h-[60vh]">
+              <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#23A6F0] border-t-transparent"></div>
+            </div>
+          }
+        >
         <Switch>
           <Route exact path="/">
             <HomePage />
@@ -79,6 +89,7 @@ function App() {
             <LoginPage />
           </Route>
         </Switch>
+        </Suspense>
       </PageContent>
       <Footer />
       <ToastContainer 
