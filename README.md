@@ -1,209 +1,254 @@
-# E-Commerce Website — Full-Stack React Project
+# Bandage E-Commerce Frontend
 
-## English
+React and TypeScript single-page frontend for the Bandage e-commerce store; the REST API lives in a separate backend repository.
 
-### Task: Workintech Full-Stack E-Commerce Project
+[![CI](https://github.com/doguscanavci/ecommerce-website-project-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/doguscanavci/ecommerce-website-project-frontend/actions/workflows/ci.yml)
 
-### Task Description
+English | [Türkçe](README.tr.md)
 
-As a capstone project for the **Workintech Full-Stack Bootcamp**, I built a fully functional e-commerce web application from scratch. The project covers the complete shopping flow — from browsing products and filtering by category to user authentication, cart management, address/payment handling, and order placement. The application communicates with a REST API backend and manages global state with Redux.
+## Live demo
 
-### Technical Requirements:
+- Frontend: https://e-commerce-website-project-kappa.vercel.app
+- Backend repository: https://github.com/doguscanavci/ecommerce-website-project-backend
 
-- **React 19** with Vite for fast development and builds
-- **React Router v5** for client-side routing with dynamic and protected routes
-- **Redux (Vanilla)** with Thunk middleware for async API operations and Logger for debugging
-- **Tailwind CSS** for responsive, mobile-first styling with no custom CSS files
-- **Axios** with a configured instance for all API communication
-- **React Hook Form** for form validation (signup, login, address, card forms)
-- **React Toastify** for user-friendly notification messages
-- **Swiper.js** for hero and product sliders
-- **Gravatar (md5)** for user avatar display
+The API runs on Render's free tier. It sleeps when idle, so the first request after a quiet period can take a while to respond.
 
-### Completed Tasks (T01–T23):
+## Features
 
-- **T01:** Project setup — Vite, React, Redux, Router v5, Tailwind, Axios, deployment to Vercel
-- **T02:** Home Page — Hero slider (Swiper.js), Editor's Pick, Bestseller Products, CTA Banner, Featured Posts
-- **T03:** Shop Page — Product grid/list view toggle, category cards with images
-- **T04:** Product Detail Page — Image slider, tabs (description/additional/reviews), bestseller section
-- **T05:** Contact Page — Hero section with social media links
-- **T06:** Team Page — Team member cards with photos and social links
-- **T07:** About Page — Custom header, stats section, video thumbnail, team cards, brand logos, CTA
-- **T07b:** Pricing Page — Monthly/Yearly toggle, pricing cards, FAQs, brand logos
-- **T08:** Sign Up Form — Role-based form (Customer/Store), conditional store fields, regex validation, API integration
-- **T09:** Redux Store — Client, Product, and ShoppingCart reducers with action creators and thunk middleware
-- **T10:** Login Form — Email/password auth, remember me with localStorage, Gravatar avatar, toast notifications
-- **T11:** Auto-Login — Token verification on app start, token renewal from /verify endpoint
-- **T12:** Fetch Categories — Category dropdown in header (Kadın/Erkek columns), dynamic shop routes
-- **T13:** Fetch Products — Thunk action with loading spinner, product list in store
-- **T14:** Query Parameters — Category filter from URL, sort select, text filter input, combined query params
-- **T15:** Pagination — Smart page number display with ellipsis, limit/offset API integration
-- **T16:** Product Detail — Fetch single product by ID, image gallery, product specs, back navigation
-- **T17:** Add to Cart — Redux cart with count increment for duplicate products
-- **T18:** Shopping Cart Page — Data table with checkbox select, quantity controls, remove, order summary
-- **T19:** Order Summary — Shipping cost calculation, free shipping discount ($150+), grand total
-- **T20:** Create Order — Address CRUD (GET/POST/PUT/DELETE), protected routing, city dropdown (81 provinces)
-- **T21:** Credit Card — Card CRUD (GET/POST/PUT/DELETE), masked card numbers, CVV input
-- **T22:** Complete Order — POST /order with full payload, congratulations screen, cart reset
-- **T23:** Previous Orders — Order history with collapsible detail panels, user dropdown menu in header
+- **Authentication**: sign up (customer or store role, with extra store fields), log in and log out. The token is kept in `localStorage` when "Remember me" is checked and in `sessionStorage` otherwise. On start-up the app verifies the stored token with `GET /verify`; the token is cleared only on a `401`, not on network errors or `5xx` responses. Requests carry `Authorization: Bearer <token>`.
+- **Catalog**: categories in the header (women / men), product list per category with sorting and pagination (25 products per page).
+- **Product detail**: image gallery, stock status, description tabs; out-of-stock products cannot be added to the cart.
+- **Cart**: quantities are limited to 1 and the product's stock, items can be selected or deselected for checkout, and the cart is saved in `localStorage` so it survives a page reload. It is cleared on logout. Shipping is 29.99 and free for selected items totalling 150 or more.
+- **Addresses and cards**: create, edit and delete saved addresses (all 81 Turkish provinces) and payment cards. The backend returns only the last four digits of a card number.
+- **Checkout**: two steps, address then payment. The order is sent as `POST /order` with `address_id`, `card_id`, `card_ccv`, `price` and the selected products. The CVV is kept only in the checkout component's local state; it is not written to Redux, storage or the console.
+- **Order history**: past orders with expandable details.
+- **Route protection**: `/order` and `/orders` wait for the start-up token check and redirect to `/login` when the user is not signed in.
+- **404 page** for unknown routes.
+- **Code splitting**: every page except the home page is loaded with `React.lazy`.
 
-### My Learning Journey & Reflection
+## Tech stack
 
-**State Management Architecture:** Building Redux from scratch (without RTK) taught me the core concepts — actions, reducers, thunks, and middleware. Understanding the data flow from component → dispatch → action → reducer → store → re-render became second nature through this project.
+Versions are the ones installed from `package-lock.json`.
 
-**API Integration Patterns:** Working with a real backend API taught me practical lessons about Content-Type headers, token-based authentication, query parameter construction, and handling various response formats. The Postman testing workflow before implementation became an essential habit.
+| Area | Library | Version |
+|---|---|---|
+| UI | React / React DOM | 19.2.6 |
+| Language | TypeScript (`strict` mode) | 6.0.3 |
+| Build tool | Vite | 8.4.4 |
+| State | Redux / React Redux / Redux Thunk | 5.0.1 / 9.2.0 / 3.1.0 |
+| State logging (development only) | Redux Logger | 3.0.6 |
+| Routing | React Router DOM | 5.3.4 |
+| HTTP | Axios | 1.22.0 |
+| Styling | Tailwind CSS (via `@tailwindcss/postcss`) | 4.3.0 |
+| Forms | React Hook Form | 7.76.0 |
+| Notifications | React Toastify | 11.1.0 |
+| Sliders | Swiper | 12.1.4 |
+| Icons | Lucide React / React Icons | 1.16.0 / 5.6.0 |
+| Avatars | md5 (Gravatar hash) | 2.3.0 |
+| Tests | Vitest + happy-dom | 5.1.2 + 21.0.4 |
+| Linting | ESLint / typescript-eslint | 10.17.0 / 8.74.0 |
 
-**Protected Routing & Auth Flow:** Implementing the full authentication cycle — signup, login, token storage, auto-login on refresh, and protected routes — gave me a deep understanding of how real-world applications handle user sessions.
-
-**Component Architecture:** Organizing the project into layout components (Header, Footer, PageContent), page components, and reusable components (ProductCard, OrderSummary) taught me how to think in terms of composition and reusability.
-
-**Debugging & Problem Solving:** From Content-Type header issues causing 401 errors to ESLint rules about hooks ordering, each bug became a learning opportunity. The most valuable skill I developed was reading error messages carefully and understanding the "why" behind each fix.
-
-### Tech Stack
-
-- React 19 (Vite)
-- React Router v5
-- Redux + Redux Thunk + Redux Logger
-- Tailwind CSS
-- Axios (configured instance)
-- React Hook Form
-- React Toastify
-- Swiper.js
-- Gravatar (md5)
-- Lucide React (icons)
-- React Icons (brand logos)
-
-### Project Structure
+## Project structure
 
 ```
 src/
-├── api/
-│   └── axiosInstance.js          # Axios config with baseURL and Content-Type
+├── api/                     # Axios instance and one service per resource
+│   ├── axiosInstance.ts     # baseURL from VITE_API_BASE_URL, JSON headers
+│   ├── addressService.ts    # /user/address
+│   ├── authService.ts       # /login, /signup, /verify
+│   ├── cardService.ts       # /user/card
+│   ├── categoryService.ts   # /categories
+│   ├── orderService.ts      # /order
+│   ├── productService.ts    # /products, /products/:id
+│   └── roleService.ts       # /roles
 ├── components/
-│   └── ProductCard.jsx           # Reusable product card with category-based URL
+│   └── ProductCard.tsx
 ├── layout/
-│   ├── Header.jsx                # Navigation, shop dropdown, cart dropdown, user menu
-│   ├── Footer.jsx                # Link columns, email subscribe, social icons
-│   └── PageContent.jsx           # Main content wrapper
+│   ├── Header.tsx           # navigation, category menu, cart dropdown, user menu
+│   ├── Footer.tsx
+│   └── PageContent.tsx
 ├── pages/
-│   ├── HomePage.jsx              # Hero slider, editor's pick, bestsellers, CTA, posts
-│   ├── ShopPage.jsx              # Categories, filter/sort, product grid/list, pagination
-│   ├── ProductDetailPage.jsx     # Product images, info, tabs, bestsellers
-│   ├── ShoppingCartPage.jsx      # Cart table, quantity controls, order summary
-│   ├── CreateOrderPage.jsx       # Step 1: Address, Step 2: Card, order completion
-│   ├── PreviousOrdersPage.jsx    # Order history with collapsible details
-│   ├── SignUpPage.jsx            # Registration with role-based fields
-│   ├── LoginPage.jsx             # Email/password auth with remember me
-│   ├── AboutPage.jsx             # Company info, stats, team, video
-│   ├── PricingPage.jsx           # Pricing plans with monthly/yearly toggle
-│   ├── ContactPage.jsx           # Contact hero with social links
-│   └── TeamPage.jsx              # Team members grid
+│   ├── HomePage.tsx
+│   ├── ShopPage.tsx
+│   ├── ProductDetailPage.tsx
+│   ├── ShoppingCartPage.tsx
+│   ├── CreateOrderPage.tsx
+│   ├── PreviousOrdersPage.tsx
+│   ├── LoginPage.tsx
+│   ├── SignUpPage.tsx
+│   ├── AboutPage.tsx
+│   ├── BlogPage.tsx
+│   ├── ContactPage.tsx
+│   ├── PricingPage.tsx
+│   ├── TeamPage.tsx
+│   └── NotFoundPage.tsx
 ├── store/
-│   ├── store.js                  # Redux store with thunk + logger middleware
+│   ├── store.ts             # store, middleware, cart persistence subscription
+│   ├── hooks.ts             # typed useAppDispatch / useAppSelector
+│   ├── cartStorage.ts       # versioned cart in localStorage
+│   ├── cartStorage.test.ts
+│   ├── tokenStorage.ts      # token in localStorage or sessionStorage
+│   ├── tokenStorage.test.ts
 │   ├── actions/
-│   │   ├── clientActions.js      # Login, logout, verify token, fetch roles
-│   │   ├── productActions.js     # Fetch products, categories, product detail
-│   │   └── shoppingCartActions.js # Cart CRUD, payment, address actions
+│   │   ├── clientActions.ts         # login, logout, verifyToken
+│   │   ├── clientActions.test.ts
+│   │   ├── productActions.ts
+│   │   └── shoppingCartActions.ts
 │   └── reducers/
-│       ├── clientReducer.js      # User, roles, theme, language state
-│       ├── productReducer.js     # Products, categories, pagination, detail state
-│       └── shoppingCartReducer.js # Cart items, payment, address state
-└── App.jsx                       # Root component with routing and auto-login
+│       ├── clientReducer.ts
+│       ├── productReducer.ts
+│       ├── shoppingCartReducer.ts
+│       └── shoppingCartReducer.test.ts
+├── types/
+│   ├── api.ts               # request and response types of the backend API
+│   └── store.ts
+├── utils/
+│   ├── card.ts              # masked card display
+│   ├── card.test.ts
+│   ├── logError.ts          # logs a short error summary without request headers
+│   ├── slug.ts              # URL slugs with Turkish character mapping
+│   └── slug.test.ts
+├── App.tsx                  # routes, lazy-loaded pages, token check on start-up
+├── main.tsx
+├── index.css
+└── vite-env.d.ts
 ```
 
-### API Endpoints Used
+## Getting started
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | /roles | Fetch user roles |
-| POST | /signup | Register new user |
-| POST | /login | User authentication |
-| GET | /verify | Token verification & renewal |
-| GET | /categories | Fetch product categories |
-| GET | /products | Fetch products with query params |
-| GET | /products/:id | Fetch single product detail |
-| GET | /user/address | Get saved addresses |
-| POST | /user/address | Add new address |
-| PUT | /user/address | Update address |
-| DELETE | /user/address/:id | Delete address |
-| GET | /user/card | Get saved cards |
-| POST | /user/card | Add new card |
-| PUT | /user/card | Update card |
-| DELETE | /user/card/:id | Delete card |
-| POST | /order | Create order |
-| GET | /order | Get previous orders |
+### Prerequisites
 
----
+- Node.js 22 (the version used by CI and the Dockerfile; Vite 8 requires `^20.19.0 || >=22.12.0`)
+- npm
 
-## Türkçe
+### Install and run
 
-### Görev: Workintech Full-Stack E-Ticaret Projesi
+```bash
+npm ci
+cp .env.example .env
+npm run dev
+```
 
-### Görev Tanımı
+### Environment variables
 
-**Workintech Full-Stack Bootcamp** bitirme projesi olarak, sıfırdan tam fonksiyonlu bir e-ticaret web uygulaması geliştirdim. Proje, ürün listeleme ve kategori filtrelemeden kullanıcı kimlik doğrulama, sepet yönetimi, adres/ödeme işlemlerine ve sipariş oluşturmaya kadar tüm alışveriş akışını kapsıyor. Uygulama, bir REST API backend ile iletişim kuruyor ve global state yönetimini Redux ile gerçekleştiriyor.
+| Variable | Description | Default |
+|---|---|---|
+| `VITE_API_BASE_URL` | Base URL of the backend API | `http://localhost:8080` (used when the variable is not set) |
 
-### Teknik Gereksinimler:
+`.env.example` contains the local default. `.env.production` is tracked in git and holds the public production API address used by `npm run build`. Other `.env` files are ignored by git.
 
-- **React 19** ve Vite ile hızlı geliştirme ortamı
-- **React Router v5** ile dinamik ve korumalı route'lar
-- **Redux (Vanilla)** — Thunk middleware ile asenkron API işlemleri, Logger ile debugging
-- **Tailwind CSS** ile responsive, mobil öncelikli tasarım
-- **Axios** ile yapılandırılmış API iletişimi
-- **React Hook Form** ile form doğrulama (kayıt, giriş, adres, kart formları)
-- **React Toastify** ile kullanıcı dostu bildirimler
-- **Swiper.js** ile slider bileşenleri
-- **Gravatar (md5)** ile kullanıcı avatarı
+### Scripts
 
-### Tamamlanan Görevler (T01–T23):
+| Script | Command | Description |
+|---|---|---|
+| `npm run dev` | `vite` | Start the development server |
+| `npm run build` | `vite build` | Build for production into `dist/` |
+| `npm run preview` | `vite preview` | Serve the production build locally |
+| `npm run lint` | `eslint .` | Lint the project |
+| `npm run typecheck` | `tsc --noEmit` | Type-check without emitting files |
+| `npm test` | `vitest run` | Run the unit tests once |
 
-- **T01:** Proje kurulumu — Vite, React, Redux, Router v5, Tailwind, Axios, Vercel deploy
-- **T02:** Ana Sayfa — Hero slider (Swiper.js), Editör Seçimi, Çok Satanlar, CTA Banner, Blog Yazıları
-- **T03:** Mağaza Sayfası — Grid/liste görünüm değiştirme, kategori kartları
-- **T04:** Ürün Detay Sayfası — Görsel slider, sekmeler (açıklama/ek bilgi/yorumlar)
-- **T05:** İletişim Sayfası — Sosyal medya linkleri ile hero bölümü
-- **T06:** Ekip Sayfası — Ekip üyesi kartları
-- **T07:** Hakkımızda Sayfası — İstatistikler, video, ekip, marka logoları, CTA
-- **T07b:** Fiyatlandırma Sayfası — Aylık/Yıllık geçiş, fiyat kartları, SSS
-- **T08:** Kayıt Formu — Rol bazlı form (Müşteri/Mağaza), koşullu alanlar, regex doğrulama
-- **T09:** Redux Store — Client, Product, ShoppingCart reducer'ları ve thunk middleware
-- **T10:** Giriş Formu — Email/şifre doğrulama, beni hatırla, Gravatar avatarı
-- **T11:** Otomatik Giriş — Uygulama başlangıcında token doğrulama ve yenileme
-- **T12:** Kategoriler — Header'da Kadın/Erkek dropdown menüsü, dinamik shop route'ları
-- **T13:** Ürün Listeleme — Thunk action ile yükleme spinner'ı, store'a ürün kaydetme
-- **T14:** Sorgu Parametreleri — URL'den kategori filtresi, sıralama, metin filtresi
-- **T15:** Sayfalama — Akıllı sayfa numaraları, limit/offset API entegrasyonu
-- **T16:** Ürün Detayı — ID ile tek ürün çekme, görsel galeri, ürün özellikleri
-- **T17:** Sepete Ekleme — Redux cart'ta aynı ürün için sayı artırma
-- **T18:** Sepet Sayfası — Checkbox seçim, adet kontrolü, silme, sipariş özeti
-- **T19:** Sipariş Özeti — Kargo hesaplama, ücretsiz kargo indirimi ($150+), genel toplam
-- **T20:** Sipariş Oluşturma — Adres CRUD işlemleri, korumalı route, 81 il dropdown'u
-- **T21:** Kredi Kartı — Kart CRUD işlemleri, maskeli kart numaraları, CVV girişi
-- **T22:** Siparişi Tamamlama — POST /order, tebrik ekranı, sepet sıfırlama
-- **T23:** Önceki Siparişler — Sipariş geçmişi, açılır detay panelleri, header'da kullanıcı menüsü
+## Docker
 
-### Gelişim Süreci ve Notlarım
+The `Dockerfile` has two stages:
 
-**State Yönetimi Mimarisi:** Redux'ı RTK kullanmadan sıfırdan kurmak, temel kavramları — action'lar, reducer'lar, thunk'lar ve middleware — derinlemesine öğrenmemi sağladı. Component'ten dispatch'e, action'dan reducer'a, store'dan yeniden render'a kadar olan veri akışını bu proje sayesinde içselleştirdim.
+1. **Build** (`node:22-alpine`): installs dependencies with `npm ci` and runs `npm run build`. The API address is taken from the build argument `VITE_API_BASE_URL` and embedded in the bundle at build time; it defaults to the production backend on Render.
+2. **Serve** (`nginx:1.27-alpine`): copies `dist/` and `nginx.conf` and listens on port 80. `nginx.conf` falls back to `index.html` (`try_files $uri $uri/ /index.html`) so client-side routes work on reload, and caches the hashed files under `/assets/` for one year.
 
-**API Entegrasyon Kalıpları:** Gerçek bir backend API ile çalışmak bana Content-Type header'ları, token tabanlı kimlik doğrulama, query parameter oluşturma ve farklı response formatlarını işleme konularında pratik dersler verdi. Uygulamadan önce Postman ile test etme alışkanlığı vazgeçilmez bir iş akışı haline geldi.
+```bash
+# Build with the default (production) API address
+docker build -t bandage-frontend .
 
-**Korumalı Route'lar ve Auth Akışı:** Tam kimlik doğrulama döngüsünü — kayıt, giriş, token saklama, sayfa yenilemede otomatik giriş ve korumalı route'lar — uygulamak, gerçek dünya uygulamalarının kullanıcı oturumlarını nasıl yönettiğini derinlemesine anlamamı sağladı.
+# Or point the bundle at a local backend
+docker build --build-arg VITE_API_BASE_URL=http://localhost:8080 -t bandage-frontend .
 
-**Component Mimarisi:** Projeyi layout bileşenleri (Header, Footer, PageContent), sayfa bileşenleri ve yeniden kullanılabilir bileşenler (ProductCard, OrderSummary) olarak organize etmek, kompozisyon ve yeniden kullanılabilirlik açısından düşünmeyi öğretti.
+# Run and open http://localhost:3000
+docker run --rm -p 3000:80 bandage-frontend
+```
 
-**Debugging ve Problem Çözme:** Content-Type header eksikliğinden kaynaklanan 401 hatalarından, ESLint'in hook sıralama kurallarına kadar her hata bir öğrenme fırsatı oldu. Geliştirdiğim en değerli beceri, hata mesajlarını dikkatli okumak ve her düzeltmenin arkasındaki "neden"i anlamak oldu.
+## Routes
 
-### Kullanılan Teknolojiler
+Routes are defined in `src/App.tsx`. Every page except the home page is loaded with `React.lazy`.
 
-- React 19 (Vite)
-- React Router v5
-- Redux + Redux Thunk + Redux Logger
-- Tailwind CSS
-- Axios (yapılandırılmış instance)
-- React Hook Form
-- React Toastify
-- Swiper.js
-- Gravatar (md5)
-- Lucide React (ikonlar)
-- React Icons (marka logoları)
+| Path | Page | Access |
+|---|---|---|
+| `/` | HomePage | Public |
+| `/shop` | ShopPage | Public |
+| `/shop/:gender/:categoryName/:categoryId` | ShopPage (filtered by category) | Public |
+| `/shop/:gender/:categoryName/:categoryId/:productNameSlug/:productId` | ProductDetailPage | Public |
+| `/blog` | BlogPage | Public |
+| `/cart` | ShoppingCartPage | Public |
+| `/order` | CreateOrderPage | Signed-in users (redirects to `/login`) |
+| `/orders` | PreviousOrdersPage | Signed-in users (redirects to `/login`) |
+| `/contact` | ContactPage | Public |
+| `/team` | TeamPage | Public |
+| `/about` | AboutPage | Public |
+| `/pricing` | PricingPage | Public |
+| `/signup` | SignUpPage | Public |
+| `/login` | LoginPage | Public |
+| any other path | NotFoundPage | Public (last route in the `Switch`) |
+
+## Design notes
+
+- **Auth**
+  - The token is stored under the key `token`: in `localStorage` with "Remember me", otherwise in `sessionStorage`. The `sessionStorage` value is read first (`src/store/tokenStorage.ts`).
+  - Requests send `Authorization: Bearer <token>`. The raw token is what gets stored.
+  - `verifyToken` runs once on start-up. It removes the stored token only when `/verify` returns `401`; after a network error or a `5xx` response the token is kept and checked again on the next load.
+  - Protected pages wait for this check before deciding to redirect, so a page reload does not send a signed-in user to `/login`.
+- **Cart**
+  - Quantities are kept between 1 and the product's `stock`. Products with zero stock are not added. Cart items saved before `stock` was stored have no upper limit; the backend has the final say on stock.
+  - The cart is saved in `localStorage` under `cart` as `{ v: 1, items: [...] }`. Data with another version or a broken format is discarded, and invalid items are dropped.
+  - The cart is not tied to a user account, so it is cleared on logout.
+- **Checkout**
+  - Step 1 selects an address, step 2 selects a saved card and asks for the CVV.
+  - `POST /order` body: `address_id`, `card_id`, `card_ccv` (string, so leading zeros are kept), `price` and `products` (`product_id`, `count`, `detail`).
+  - The CVV lives only in the checkout component's local state. It is cleared when another card is selected, when the selected card is deleted and after a successful order.
+  - The frontend sends `price`, but the backend computes the total itself (same shipping rule: 29.99, free from 150) and stores its own value. A different client price is only logged on the server.
+  - After a successful order only the ordered (selected) items are removed from the cart.
+- **Cards**: the backend never returns the full card number, only `card_last4`. Cards are shown as `**** **** **** 1234`. When editing a card, the number field can be left empty to keep the existing one.
+
+## Testing and CI
+
+`npm test` runs 37 unit tests in 6 files with Vitest and happy-dom:
+
+| File | Tests | Covers |
+|---|---|---|
+| `src/utils/slug.test.ts` | 6 | Turkish character mapping, whitespace and punctuation handling, gender slugs |
+| `src/utils/card.test.ts` | 5 | Last-four extraction and masked card formatting |
+| `src/store/reducers/shoppingCartReducer.test.ts` | 10 | Adding to cart and changing quantities within the stock and minimum limits |
+| `src/store/tokenStorage.test.ts` | 6 | Writing to the selected storage, read priority, clearing both storages |
+| `src/store/cartStorage.test.ts` | 5 | Save/load round trip, empty, wrong-version, corrupted and partially invalid data |
+| `src/store/actions/clientActions.test.ts` | 5 | `verifyToken` on success, on `401`, on `503` and network errors, and without a stored token |
+
+There are no component or page tests.
+
+The CI workflow (`.github/workflows/ci.yml`) runs on pushes and pull requests to `main` with these steps: checkout, Node 22 with npm cache, `npm ci`, `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`.
+
+## Deployment
+
+- The frontend is deployed on Vercel (see [Live demo](#live-demo)).
+- `vercel.json` contains a single rewrite that sends every path to `/index.html`, so client-side routes work on reload and direct links.
+- The production build reads the public API address from `.env.production`, which is tracked in git.
+- The backend runs on Render. Its CORS configuration must allow the deployed frontend origin.
+
+## Known limitations
+
+- The shipping rule (29.99, free from 150) is defined in two places in the frontend (`ShoppingCartPage.tsx`, `CreateOrderPage.tsx`) and again in the backend.
+- The cart belongs to the browser, not to the user account. The stock value used for quantity limits is the one captured when the product was added to the cart.
+- The "3D Secure" checkbox on the checkout page is visual only; its value is not sent with the order.
+- The search icon in the header and the wishlist (heart) and quick view (eye) buttons on the product detail page have no action.
+- The shop page has no text filter, and the selected sort order is not kept in the URL.
+- The Team, About, Pricing, Blog and Contact pages contain static content; team photos come from randomuser.me. The reviews tab on the product detail page shows a fixed "Reviews (10)" label.
+- Several footer links point to `href="#"`.
+- A failed product request shows only a short error message with no retry. A failed category request is not shown to the user; the category menu and cards stay empty.
+- Icon-only buttons have `aria-label` attributes, but the cart toggles in the header are `<div>` elements with click handlers and are not keyboard accessible.
+- There are no component or page tests.
+- The API runs on Render's free tier and can be slow to respond after sleeping.
+
+## Roadmap (planned)
+
+- Component and end-to-end tests
+- Text filter and sort order in the URL on the shop page
+- Error states with retry for product and category requests
+- Accessibility improvements, such as keyboard-accessible cart toggles
+- Server-side validation of cart stock before checkout
