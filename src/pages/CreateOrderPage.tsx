@@ -46,7 +46,7 @@ interface CardFormValues {
   expire_year: string | number;
 }
 
-// Redux'a giden kart: tam numara (eski backend card_no gönderse bile) store'a ve redux-logger'a düşmesin
+// Redux'a giden kart: yalnızca gösterim için gereken alanlar kopyalanır (store'a ve redux-logger'a fazlası düşmesin)
 const toPaymentCard = (card: Card): Partial<Card> => ({
   id: card.id,
   card_last4: getCardLast4(card),
@@ -103,10 +103,7 @@ const CreateOrderPage = () => {
   // effect'ten çağrıldıklarında "effect içinde senkron setState" (react-hooks/set-state-in-effect) olmasın.
   const fetchAddresses = () => {
     getAddresses()
-      .then((res) => {
-        // Backend her zaman dizi döndürüyor; Object.values kısmı hiç çalışmıyor (bilinen ölü kod).
-        // Davranışı korumak için silmek yerine tipini veriyoruz.
-        const data = Array.isArray(res) ? res : Object.values<Address>(res);
+      .then((data) => {
         setAddresses(data);
         if (!selectedAddressId && data.length > 0) {
           setSelectedAddressId(data[0].id);
@@ -119,8 +116,7 @@ const CreateOrderPage = () => {
 
   const fetchCards = () => {
     getCards()
-      .then((res) => {
-        const data = Array.isArray(res) ? res : Object.values<Card>(res); // aynı ölü kod (yukarıya bakın)
+      .then((data) => {
         setCards(data);
         if (!selectedCardId && data.length > 0) { setSelectedCardId(data[0].id); dispatch(setPayment(toPaymentCard(data[0]))); }
       })

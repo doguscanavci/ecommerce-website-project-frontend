@@ -163,8 +163,6 @@ export interface CardUpdatePayload extends Omit<CardPayload, 'card_no'> {
 export interface Card {
   id: number;
   card_last4?: string;
-  /** @deprecated Eski backend sürümü için; yeni yanıtta yok. Gösterimde card_last4 kullanın. */
-  card_no?: string;
   expire_month: number;
   expire_year: number;
   name_on_card: string;
@@ -207,8 +205,6 @@ export interface Order {
   id: number;
   order_date: string; // ISO-8601 UTC, 'Z' ile biter (Instant)
   card_last4?: string;
-  /** @deprecated Eski backend sürümü için; yeni yanıtta yok. Gösterimde card_last4 kullanın. */
-  card_no?: string;
   card_name: string;
   card_expire_month: number;
   card_expire_year: number;

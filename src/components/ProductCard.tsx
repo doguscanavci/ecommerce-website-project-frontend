@@ -1,25 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useAppSelector } from '../store/hooks';
 import type { Product } from '../types/api';
+import { genderToSlug, slugify } from '../utils/slug';
 
 interface ProductCardProps {
   product: Product;
 }
-
-const slugify = (text: string) => {
-  return text
-    .toLowerCase()
-    .replace(/ş/g, 's')
-    .replace(/ı/g, 'i')
-    .replace(/ç/g, 'c')
-    .replace(/ğ/g, 'g')
-    .replace(/ü/g, 'u')
-    .replace(/ö/g, 'o')
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]/g, '');
-};
-
-const genderToSlug = (gender: string) => gender === 'k' ? 'kadin' : 'erkek';
 
 const ProductCard = ({ product }: ProductCardProps) => {
   const categories = useAppSelector(state => state.product.categories);
