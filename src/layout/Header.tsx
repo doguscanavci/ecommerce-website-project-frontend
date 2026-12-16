@@ -7,25 +7,12 @@ import md5 from 'md5';
 import { logoutUser } from '../store/actions/clientActions';
 import { fetchCategories } from '../store/actions/productActions';
 import { setCartOpen, removeFromCart } from '../store/actions/shoppingCartActions'; // <--- removeFromCart eklendi
+import { genderToSlug, slugify } from '../utils/slug';
 
 const getGravatarUrl = (email: string, size = 30) => {
   const hash = md5(email.trim().toLowerCase());
   return `https://www.gravatar.com/avatar/${hash}?s=${size}&d=identicon`;
 };
-
-const slugify = (text: string) => {
-  return text
-    .toLowerCase()
-    .replace(/ş/g, 's')
-    .replace(/ı/g, 'i')
-    .replace(/ç/g, 'c')
-    .replace(/ğ/g, 'g')
-    .replace(/ü/g, 'u')
-    .replace(/ö/g, 'o')
-    .replace(/\s+/g, '-');
-};
-
-const genderToSlug = (gender: string) => gender === 'k' ? 'kadin' : 'erkek';
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);

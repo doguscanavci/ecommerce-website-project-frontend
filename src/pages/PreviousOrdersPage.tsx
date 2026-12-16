@@ -29,10 +29,7 @@ const PreviousOrdersPage = () => {
     if (!isLoggedIn) return;
     let ignore = false;
     getOrders()
-      .then((res) => {
-        // Backend her zaman dizi döndürüyor; Object.values kısmı hiç çalışmıyor (bilinen ölü kod).
-        // Davranışı korumak için silmek yerine tipini veriyoruz.
-        const data = Array.isArray(res) ? res : Object.values<Order>(res);
+      .then((data) => {
         if (!ignore) setOrders(data);
       })
       .catch((err) => {

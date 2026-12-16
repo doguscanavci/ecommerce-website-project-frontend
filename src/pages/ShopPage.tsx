@@ -5,6 +5,7 @@ import { fetchCategories, fetchProducts } from '../store/actions/productActions'
 import ProductCard from '../components/ProductCard';
 import { FaHooli, FaLyft, FaStripe, FaAws, FaRedditAlien, FaLeaf } from 'react-icons/fa';
 import type { ProductQueryParams } from '../types/api';
+import { genderToSlug, slugify } from '../utils/slug';
 
 const LIMIT = 25;
 
@@ -17,19 +18,6 @@ interface ShopParams {
 // Sayfalamadaki bir öğe: sayfa numarası ya da "..." ayıracı
 type PageItem = number | '...';
 
-const slugify = (text: string) => {
-  return text
-    .toLowerCase()
-    .replace(/ş/g, 's')
-    .replace(/ı/g, 'i')
-    .replace(/ç/g, 'c')
-    .replace(/ğ/g, 'g')
-    .replace(/ü/g, 'u')
-    .replace(/ö/g, 'o')
-    .replace(/\s+/g, '-');
-};
-
-const genderToSlug = (gender: string) => gender === 'k' ? 'kadin' : 'erkek';
 const genderLabel = (gender: string) => gender === 'k' ? 'Kadın' : 'Erkek';
 
 const ShopPage = () => {

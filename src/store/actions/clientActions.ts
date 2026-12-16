@@ -3,7 +3,6 @@ import { login, verifyToken as verifyTokenService } from '../../api/authService'
 import api from '../../api/axiosInstance';
 import { setCart } from './shoppingCartActions';
 import { clearToken, readToken, writeToken } from '../tokenStorage';
-import type { Address, Card } from '../../types/api';
 import type { User } from '../../types/store';
 import type { AppThunk } from '../store';
 
@@ -11,16 +10,12 @@ import type { AppThunk } from '../store';
 // `as const`: type alanı genel `string` değil, tam olarak o metin olsun (discriminated union için gerekli)
 // setUser Partial<User> alır: çıkışta `{}` gönderiliyor
 export const setUser = (user: Partial<User>) => ({ type: 'SET_USER' as const, payload: user });
-export const setAddressList = (addressList: Address[]) => ({ type: 'SET_ADDRESS_LIST' as const, payload: addressList });
-export const setCreditCards = (creditCards: Card[]) => ({ type: 'SET_CREDIT_CARDS' as const, payload: creditCards });
 // Uygulama açılışındaki token kontrolü bitti (token yok, başarılı veya hatalı). Değer hiç false'a dönmediği için payload yok.
 export const setAuthChecked = () => ({ type: 'SET_AUTH_CHECKED' as const });
 
 /** Bu dosyadaki tüm düz action'ların birleşimi (union) */
 export type ClientAction =
   | ReturnType<typeof setUser>
-  | ReturnType<typeof setAddressList>
-  | ReturnType<typeof setCreditCards>
   | ReturnType<typeof setAuthChecked>;
 
 // Header'a "Bearer " önekiyle yazılır; depoya ve user.token'a ham token gider (backend ikisini de kabul ediyor)
