@@ -103,14 +103,17 @@ const ShoppingCartPage = () => {
                 <div className="col-span-2 flex items-center justify-center gap-2">
                   <button
                     onClick={() => dispatch(updateItemCount(item.product.id, item.count - 1))}
-                    className="w-8 h-8 flex items-center justify-center border border-[#EBEBEB] rounded text-[#737373] hover:border-[#23A6F0] hover:text-[#23A6F0] transition-all"
+                    disabled={item.count <= 1}
+                    className="w-8 h-8 flex items-center justify-center border border-[#EBEBEB] rounded text-[#737373] hover:border-[#23A6F0] hover:text-[#23A6F0] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <Minus size={14} />
                   </button>
                   <span className="text-[#252B42] font-bold text-sm w-8 text-center">{item.count}</span>
                   <button
                     onClick={() => dispatch(updateItemCount(item.product.id, item.count + 1))}
-                    className="w-8 h-8 flex items-center justify-center border border-[#EBEBEB] rounded text-[#737373] hover:border-[#23A6F0] hover:text-[#23A6F0] transition-all"
+                    // Eski localStorage öğelerinde stock olmayabilir: o zaman sınır yok
+                    disabled={typeof item.product.stock === 'number' && item.count >= item.product.stock}
+                    className="w-8 h-8 flex items-center justify-center border border-[#EBEBEB] rounded text-[#737373] hover:border-[#23A6F0] hover:text-[#23A6F0] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <Plus size={14} />
                   </button>

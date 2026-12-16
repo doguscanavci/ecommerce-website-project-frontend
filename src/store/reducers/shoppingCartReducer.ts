@@ -48,12 +48,17 @@ export const shoppingCartReducer = (
 
       let updatedCart: CartItem[];
       if (existingIndex > -1) {
-        updatedCart = state.cart.map((item, index) =>
-          index === existingIndex
-            ? { ...item, count: item.count + 1 }
-            : item
-        );
+        // UPDATE_ITEM_COUNT ile aynı üst sınır: stock sayıysa stoğu aşma, değilse (eski localStorage öğesi) sınır yok.
+        // Math.max(item.count, ...): stok sonradan düşükse mevcut adet azaltılmaz, yalnızca artış engellenir.
+        updatedCart = state.cart.map((item, index) => {
+          if (index !== existingIndex) return item;
+          const { stock } = item.product;
+          const max = typeof stock === 'number' ? stock : Infinity;
+          return { ...item, count: Math.max(item.count, Math.min(item.count + 1, max)) };
+        });
       } else {
+        // Stokta olmayan ürün sepete girmez (ProductDetailPage zaten engelliyor; bu yalnızca güvence)
+        if (typeof action.payload.stock === 'number' && action.payload.stock <= 0) return state;
         updatedCart = [...state.cart, { count: 1, checked: true, product: action.payload }];
       }
 
@@ -79,11 +84,14 @@ export const shoppingCartReducer = (
     case UPDATE_ITEM_COUNT:
       return {
         ...state,
-        cart: state.cart.map((item) =>
-          item.product.id === action.payload.productId
-            ? { ...item, count: action.payload.count }
-            : item
-        ),
+        cart: state.cart.map((item) => {
+          if (item.product.id !== action.payload.productId) return item;
+          // Alt sınır 1 (ürünü çıkarmak ayrı butonla). Üst sınır stok; localStorage'daki eski öğelerde
+          // stock olmayabilir, o zaman üst sınır yok. Kesin stok kontrolü backend'de (409).
+          const { stock } = item.product;
+          const max = typeof stock === 'number' ? stock : Infinity;
+          return { ...item, count: Math.max(1, Math.min(action.payload.count, max)) };
+        }),
       };
 
     case TOGGLE_ITEM_CHECKED:

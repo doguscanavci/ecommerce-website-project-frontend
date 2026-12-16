@@ -164,7 +164,17 @@ const CreateOrderPage = () => {
 
   const handleDeleteAddress = async (id: number) => {
     if (!window.confirm('Bu adresi silmek istediğinize emin misiniz?')) return;
-    try { await deleteAddress(id); toast.success('Adres silindi'); if (selectedAddressId === id) { setSelectedAddressId(null); dispatch(setAddress({})); } setAddressLoading(true); fetchAddresses(); }
+    try {
+      await deleteAddress(id); toast.success('Adres silindi');
+      // Seçili adres silindiyse kalan ilkini seç (yoksa temizle). fetchAddresses'taki `!selectedAddressId`
+      // kontrolü bu render'ın eski değerini (silinen id) gördüğü için otomatik seçime güvenilmiyor.
+      if (selectedAddressId === id) {
+        const next = addresses.find((a) => a.id !== id);
+        if (next) { setSelectedAddressId(next.id); dispatch(setAddress(next)); }
+        else { setSelectedAddressId(null); dispatch(setAddress({})); }
+      }
+      setAddressLoading(true); fetchAddresses();
+    }
     catch { toast.error('Adres silinemedi'); }
   };
 
@@ -204,8 +214,25 @@ const CreateOrderPage = () => {
 
   const handleDeleteCard = async (id: number) => {
     if (!window.confirm('Bu kartı silmek istediğinize emin misiniz?')) return;
-    try { await deleteCard(id); toast.success('Kart silindi'); if (selectedCardId === id) { setSelectedCardId(null); setCcv(''); dispatch(setPayment({})); } setCardLoading(true); fetchCards(); }
+    try {
+      await deleteCard(id); toast.success('Kart silindi');
+      // Seçili kart silindiyse kalan ilkini seç (yoksa temizle); neden: handleDeleteAddress'e bakın
+      if (selectedCardId === id) {
+        const next = cards.find((c) => c.id !== id);
+        setCcv('');
+        if (next) { setSelectedCardId(next.id); dispatch(setPayment(toPaymentCard(next))); }
+        else { setSelectedCardId(null); dispatch(setPayment({})); }
+      }
+      setCardLoading(true); fetchCards();
+    }
     catch { toast.error('Kart silinemedi'); }
+  };
+
+  // X / İptal: formu kapat ve yazılanları (kart numarası dahil) temizle
+  const closeCardForm = () => {
+    setShowCardForm(false);
+    setEditingCard(null);
+    cardForm.reset({ card_no: '', expire_month: '', expire_year: '', name_on_card: '' });
   };
 
   const handleAddNewCard = () => {
@@ -432,7 +459,7 @@ const CreateOrderPage = () => {
                       <div className="bg-[#FAFAFA] border border-[#EBEBEB] rounded-lg p-4 mb-4">
                         <div className="flex items-center justify-between mb-3">
                           <h3 className="text-[#252B42] font-bold text-sm">{editingCard ? 'Kartı Düzenle' : 'Yeni Kart Ekle'}</h3>
-                          <button onClick={() => { setShowCardForm(false); setEditingCard(null); }} className="text-[#737373]"><X size={18} /></button>
+                          <button onClick={closeCardForm} className="text-[#737373]"><X size={18} /></button>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                           <div className="col-span-2"><label className="text-[#252B42] font-bold text-xs mb-1 block">Kart Numarası</label><input type="text" maxLength={16} autoComplete="off" placeholder={editingCard ? `•••• ${getCardLast4(editingCard)} – değiştirmek için yeni numara gir` : '1234123412341234'} className={inputClass(cardForm.formState.errors.card_no)} {...cardForm.register('card_no', { required: editingCard ? false : 'Gerekli', pattern: { value: /^\d{16}$/, message: '16 hane' } })} /></div>
@@ -441,7 +468,7 @@ const CreateOrderPage = () => {
                           <div><label className="text-[#252B42] font-bold text-xs mb-1 block">Yıl</label><select className={inputClass(cardForm.formState.errors.expire_year)} {...cardForm.register('expire_year', { required: 'Gerekli' })}><option value="">Yıl</option>{Array.from({ length: 15 }, (_, i) => <option key={currentYear + i} value={currentYear + i}>{currentYear + i}</option>)}</select></div>
                         </div>
                         <div className="flex justify-end gap-2 mt-3">
-                          <button onClick={() => { setShowCardForm(false); setEditingCard(null); }} className="px-4 py-1.5 border border-[#EBEBEB] text-[#737373] rounded text-xs font-bold">İptal</button>
+                          <button onClick={closeCardForm} className="px-4 py-1.5 border border-[#EBEBEB] text-[#737373] rounded text-xs font-bold">İptal</button>
                           <button onClick={cardForm.handleSubmit(onCardSubmit)} disabled={cardSubmitting} className="px-4 py-1.5 bg-[#23A6F0] text-white rounded text-xs font-bold disabled:opacity-60 flex items-center gap-2">
                             {cardSubmitting && <Loader2 size={12} className="animate-spin" />}{editingCard ? 'Güncelle' : 'Kaydet'}
                           </button>

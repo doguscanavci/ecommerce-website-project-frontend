@@ -28,8 +28,8 @@ const Footer = () => {
             <h5 className="text-[#252B42] font-bold text-base">Company Info</h5>
             <div className="font-semibold flex flex-col gap-3 text-[#737373] text-sm">
               <Link to="/about">About Us</Link>
-              <a href="/carrier">Carrier</a>
-              <a href="/hiring">We are hiring</a>
+              <Link to="/team">Carrier</Link>
+              <Link to="/team">We are hiring</Link>
               <Link to="/blog">Blog</Link>
             </div>
           </div>
@@ -39,8 +39,8 @@ const Footer = () => {
             <h5 className="text-[#252B42] font-bold text-base">Legal</h5>
             <div className="font-semibold flex flex-col gap-3 text-[#737373] text-sm">
               <Link to="/about">About Us</Link>
-              <a href="/carrier">Carrier</a>
-              <a href="/hiring">We are hiring</a>
+              <Link to="/team">Carrier</Link>
+              <Link to="/team">We are hiring</Link>
               <Link to="/blog">Blog</Link>
             </div>
           </div>
