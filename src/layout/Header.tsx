@@ -90,6 +90,7 @@ const Header = () => {
             </div>
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
+              aria-label="Toggle menu"
               className="text-[#252B42]"
             >
               <Menu size={24} />
@@ -245,6 +246,7 @@ const Header = () => {
                         }}
                         className="text-[#737373] hover:text-red-500 transition-colors p-1.5 rounded-full hover:bg-red-50 flex-shrink-0"
                         title="Ürünü Sil"
+                  aria-label="Remove item"
                       >
                         <Trash2 size={16} />
                       </button>
@@ -312,6 +314,7 @@ const Header = () => {
                   }}
                   className="text-[#737373] hover:text-red-500 transition-colors p-1.5 rounded-full hover:bg-red-50 flex-shrink-0"
                   title="Ürünü Sil"
+                  aria-label="Remove item"
                 >
                   <Trash2 size={16} />
                 </button>

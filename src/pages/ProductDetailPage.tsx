@@ -126,12 +126,14 @@ const ProductDetailPage = () => {
                   <>
                     <button
                       onClick={handlePrevImage}
+                      aria-label="Previous image"
                       className="absolute left-4 top-1/2 -translate-y-1/2 bg-[#252B42]/20 hover:bg-[#252B42]/50 text-white w-10 h-10 rounded-full flex items-center justify-center text-2xl font-light transition-all select-none"
                     >
                       ‹
                     </button>
                     <button
                       onClick={handleNextImage}
+                      aria-label="Next image"
                       className="absolute right-4 top-1/2 -translate-y-1/2 bg-[#252B42]/20 hover:bg-[#252B42]/50 text-white w-10 h-10 rounded-full flex items-center justify-center text-2xl font-light transition-all select-none"
                     >
                       ›
@@ -145,6 +147,8 @@ const ProductDetailPage = () => {
                   <button
                     key={img.index || idx}
                     onClick={() => setSelectedImageIndex(idx)}
+                    aria-label={`Show image ${idx + 1}`}
+                    aria-pressed={selectedImageIndex === idx}
                     className={`w-20 h-20 overflow-hidden rounded border-2 bg-white ${
                       selectedImageIndex === idx ? 'border-[#23A6F0]' : 'border-transparent'
                     }`}
@@ -201,6 +205,7 @@ const ProductDetailPage = () => {
                 <button
                   onClick={handleAddToCart}
                   disabled={currentProduct.stock <= 0}
+                  aria-label="Add to cart"
                   className="border border-[#E8E8E8] rounded-full p-3 hover:border-[#23A6F0] transition-all group disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <ShoppingCart size={18} className="text-[#252B42] group-hover:text-[#23A6F0]" />

@@ -381,7 +381,7 @@ const CreateOrderPage = () => {
                   <div className="border border-[#EBEBEB] bg-[#FAFAFA] rounded-lg p-6 mb-6">
                     <div className="flex items-center justify-between mb-4">
                       <h3 className="text-[#252B42] font-bold text-base">{editingAddress ? 'Adresi Düzenle' : 'Yeni Adres Ekle'}</h3>
-                      <button onClick={() => { setShowAddressForm(false); setEditingAddress(null); }} className="text-[#737373] hover:text-[#252B42]"><X size={20} /></button>
+                      <button onClick={() => { setShowAddressForm(false); setEditingAddress(null); }} aria-label="Close address form" className="text-[#737373] hover:text-[#252B42]"><X size={20} /></button>
                     </div>
                     {/* ... Address Form ... */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -419,7 +419,7 @@ const CreateOrderPage = () => {
                           </div>
                           <div className="flex items-center gap-2">
                             <button onClick={(e) => { e.stopPropagation(); handleEditAddress(addr); }} className="text-[#737373] hover:text-[#23A6F0] text-xs font-bold underline">Düzenle</button>
-                            <button onClick={(e) => { e.stopPropagation(); handleDeleteAddress(addr.id); }} className="text-[#737373] hover:text-red-500"><Trash2 size={14} /></button>
+                            <button onClick={(e) => { e.stopPropagation(); handleDeleteAddress(addr.id); }} aria-label="Delete address" className="text-[#737373] hover:text-red-500"><Trash2 size={14} /></button>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 text-sm text-[#252B42] font-medium mb-1"><User size={14} className="text-[#23A6F0]" /><span>{addr.name} {addr.surname}</span></div>
@@ -459,7 +459,7 @@ const CreateOrderPage = () => {
                       <div className="bg-[#FAFAFA] border border-[#EBEBEB] rounded-lg p-4 mb-4">
                         <div className="flex items-center justify-between mb-3">
                           <h3 className="text-[#252B42] font-bold text-sm">{editingCard ? 'Kartı Düzenle' : 'Yeni Kart Ekle'}</h3>
-                          <button onClick={closeCardForm} className="text-[#737373]"><X size={18} /></button>
+                          <button onClick={closeCardForm} aria-label="Close card form" className="text-[#737373]"><X size={18} /></button>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                           <div className="col-span-2"><label className="text-[#252B42] font-bold text-xs mb-1 block">Kart Numarası</label><input type="text" maxLength={16} autoComplete="off" placeholder={editingCard ? `•••• ${getCardLast4(editingCard)} – değiştirmek için yeni numara gir` : '1234123412341234'} className={inputClass(cardForm.formState.errors.card_no)} {...cardForm.register('card_no', { required: editingCard ? false : 'Gerekli', pattern: { value: /^\d{16}$/, message: '16 hane' } })} /></div>
@@ -496,7 +496,7 @@ const CreateOrderPage = () => {
                                 </span>
                                 <div className="flex gap-2">
                                   <button onClick={(e) => { e.stopPropagation(); handleEditCard(card); }} className="text-[#737373] hover:text-[#23A6F0] text-[11px] underline">Düzenle</button>
-                                  <button onClick={(e) => { e.stopPropagation(); handleDeleteCard(card.id); }} className="text-[#737373] hover:text-red-500"><Trash2 size={12} /></button>
+                                  <button onClick={(e) => { e.stopPropagation(); handleDeleteCard(card.id); }} aria-label="Delete card" className="text-[#737373] hover:text-red-500"><Trash2 size={12} /></button>
                                 </div>
                               </div>
                               <p className="text-[#333333] font-semibold tracking-widest text-sm">{formatMaskedCard(card)}</p>

@@ -25,6 +25,7 @@ const SignUpPage = lazy(() => import('./pages/SignUpPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const PreviousOrdersPage = lazy(() => import('./pages/PreviousOrdersPage'));
 const BlogPage = lazy(() => import('./pages/BlogPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function App() {
   const dispatch = useAppDispatch();
@@ -87,6 +88,10 @@ function App() {
           </Route>
           <Route path="/login">
             <LoginPage />
+          </Route>
+          {/* path'siz Route her yolla eşleşir: en sonda kalmalı, yoksa sonraki rotaları gölgeler */}
+          <Route>
+            <NotFoundPage />
           </Route>
         </Switch>
         </Suspense>

@@ -153,6 +153,8 @@ const PricingPage = () => {
             <span className={`text-lg font-bold ${billingPeriod === 'monthly' ? 'text-[#252B42]' : 'text-[#737373]'}`}>Monthly</span>
             <button
               onClick={() => setBillingPeriod(billingPeriod === 'monthly' ? 'yearly' : 'monthly')}
+              aria-label="Yearly billing"
+              aria-pressed={billingPeriod === 'yearly'}
               className={`relative w-12 h-6 rounded-full transition-colors duration-300 ${billingPeriod === 'yearly' ? 'bg-[#23A6F0]' : 'bg-[#D0D0D0]'}`}
             >
               <div
